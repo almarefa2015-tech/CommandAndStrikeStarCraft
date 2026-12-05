@@ -26,6 +26,7 @@
     explosions: [],
     enemyTimer: 0,
     resourceTimer: 0,
+    time: 0,
     gameOver: null
   };
 
@@ -38,6 +39,17 @@
     { x: 860, y: 310, w: 220, h: 150 },
     { x: 1320, y: 940, w: 220, h: 150 }
   ];
+
+  // Decorative stars for the space platform backdrop
+  const STARS = [];
+  for (let i = 0; i < 160; i++) {
+    STARS.push({
+      x: (i * 397) % WORLD_W,
+      y: (i * 251) % WORLD_H,
+      r: (i % 3 === 0) ? 1.8 : 1.0,
+      a: 0.25 + ((i * 17) % 60) / 100
+    });
+  }
 
   const ASSET_PATHS = {
     map: './assets/map_space_platform.jpg',
@@ -122,6 +134,7 @@
       id: uid(), faction, type, x, y,
       hp: s.hp, maxHp: s.hp,
       radius: s.radius, range: s.range, dmg: s.dmg, cd: s.cd, timer: 0,
+      angle: faction === 'player' ? 0 : Math.PI,
       spriteKey: s.sprite, label: s.label, weapon: s.weapon
     });
   }
@@ -139,6 +152,7 @@
     state.units.push({
       id: uid(), faction, type, x, y,
       tx: x, ty: y,
+      angle: faction === 'player' ? 0.35 : Math.PI + 0.35,
       hp: s.hp, maxHp: s.hp,
       speed: s.speed, range: s.range, dmg: s.dmg, cd: s.cd, timer: 0,
       radius: s.radius, air: s.air,
@@ -377,6 +391,7 @@
   function fireWeapon(attacker, target) {
     const elev = getElevationBonus(attacker.x, attacker.y);
     const dmg = attacker.dmg * elev;
+    attacker.angle = Math.atan2(target.y - attacker.y, target.x - attacker.x);
 
     if (attacker.weapon === 'bomb_drop') {
       state.bombs.push({
@@ -393,6 +408,7 @@
         x: attacker.x, y: attacker.y,
         tx: target.x, ty: target.y,
         target, dmg,
+        angle: attacker.angle,
         color: attacker.faction === 'player' ? '#f59e0b' : '#ff5522'
       });
       return;
@@ -409,6 +425,7 @@
   }
 
   function update(dt) {
+    state.time += dt;
     if (state.gameOver) return;
 
     state.resourceTimer += dt;
@@ -462,6 +479,7 @@
       const dy = u.ty - u.y;
       const dist = Math.hypot(dx, dy);
       if (dist > 6) {
+        u.angle = Math.atan2(dy, dx);
         const step = Math.min(dist, u.speed * dt);
         u.x += (dx / dist) * step;
         u.y += (dy / dist) * step;
@@ -501,7 +519,7 @@
         for (const b of state.buildings) {
           if (b.faction !== bm.faction && Math.hypot(b.x - bm.x, b.y - bm.y) <= bm.splashRadius) b.hp -= bm.dmg;
         }
-        state.explosions.push({ x: bm.x, y: bm.y, r: 12, maxR: bm.splashRadius, life: 0.45, color: bm.color });
+        state.explosions.push({ x: bm.x, y: bm.y, r: 12, maxR: bm.splashRadius, life: 0.45, maxLife: 0.45, color: bm.color });
         state.bombs.splice(i, 1);
       }
     }
@@ -515,9 +533,10 @@
       const d = Math.hypot(dx, dy);
       if (d < 16) {
         if (p.target && p.target.hp > 0) p.target.hp -= p.dmg;
-        state.explosions.push({ x: p.x, y: p.y, r: 8, maxR: 44, life: 0.35, color: p.color });
+        state.explosions.push({ x: p.x, y: p.y, r: 8, maxR: 44, life: 0.35, maxLife: 0.35, color: p.color });
         state.projectiles.splice(i, 1);
       } else {
+        p.angle = Math.atan2(dy, dx);
         const spd = 440 * dt;
         p.x += (dx / d) * spd;
         p.y += (dy / d) * spd;
@@ -539,7 +558,7 @@
     for (let i = state.units.length - 1; i >= 0; i--) {
       if (state.units[i].hp <= 0) {
         const u = state.units[i];
-        state.explosions.push({ x: u.x, y: u.y, r: 6, maxR: 38, life: 0.35, color: u.faction === 'player' ? '#38e8ff' : '#ff6a2b' });
+        state.explosions.push({ x: u.x, y: u.y, r: 6, maxR: 38, life: 0.35, maxLife: 0.35, color: u.faction === 'player' ? '#38e8ff' : '#ff6a2b' });
         state.units.splice(i, 1);
       }
     }
@@ -551,7 +570,7 @@
           const vent = state.gasVents.find(function (v) { return Math.hypot(v.x - b.x, v.y - b.y) < 35; });
           if (vent) { vent.hasRefinery = false; vent.owner = null; }
         }
-        state.explosions.push({ x: b.x, y: b.y, r: 10, maxR: 75, life: 0.55, color: b.faction === 'player' ? '#38e8ff' : '#ff6a2b' });
+        state.explosions.push({ x: b.x, y: b.y, r: 10, maxR: 75, life: 0.55, maxLife: 0.55, color: b.faction === 'player' ? '#38e8ff' : '#ff6a2b' });
         state.buildings.splice(i, 1);
       }
     }
@@ -567,32 +586,484 @@
     if (gEl) gEl.textContent = String(Math.floor(state.gas));
   }
 
-  function drawEntitySprite(key, x, y, size, faction, label) {
-    const img = sprites[key];
-    if (img && img.loaded) {
-      ctx.save();
-      ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
-      ctx.restore();
-    } else {
-      ctx.save();
-      ctx.fillStyle = faction === 'player' ? '#0e7490' : '#9a3412';
-      ctx.strokeStyle = faction === 'player' ? '#38e8ff' : '#ff7838';
-      ctx.lineWidth = 2;
+  // =========================================================
+  // PROCEDURAL HIGH-DETAIL VECTOR GRAPHICS (FALLBACK ENGINE)
+  // =========================================================
+
+  function getPalette(faction) {
+    if (faction === 'player') {
+      return {
+        dark: '#0c233a',
+        mid: '#155e75',
+        main: '#0284c7',
+        light: '#38bdf8',
+        glow: '#67e8f9',
+        metal: '#334155',
+        metalHi: '#64748b'
+      };
+    }
+    return {
+      dark: '#3b1008',
+      mid: '#9a3412',
+      main: '#ea580c',
+      light: '#fb923c',
+      glow: '#fdba74',
+      metal: '#3f302c',
+      metalHi: '#785a50'
+    };
+  }
+
+  function drawProceduralMap() {
+    // Deep space platform base
+    const grad = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
+    grad.addColorStop(0, '#070e1c');
+    grad.addColorStop(0.5, '#0f172a');
+    grad.addColorStop(1, '#1c0f16');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Subtle starfield
+    for (const s of STARS) {
+      ctx.fillStyle = 'rgba(200, 230, 255, ' + s.a + ')';
       ctx.beginPath();
-      ctx.arc(x, y, size * 0.34, 0, Math.PI * 2);
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Metallic space deck plating grid
+    ctx.strokeStyle = 'rgba(100, 140, 185, 0.08)';
+    ctx.lineWidth = 1;
+    const tile = 100;
+    for (let x = 0; x <= WORLD_W; x += tile) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
+    }
+    for (let y = 0; y <= WORLD_H; y += tile) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+    }
+
+    // Center tactical lane markings
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.07)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(860, 385);
+    ctx.lineTo(1540, 1015);
+    ctx.stroke();
+
+    // High ground armored plateaus
+    for (let idx = 0; idx < HIGH_GROUNDS.length; idx++) {
+      const hg = HIGH_GROUNDS[idx];
+      const isP = idx === 0;
+      // Drop shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillRect(hg.x + 10, hg.y + 12, hg.w, hg.h);
+
+      // Plateau surface
+      ctx.fillStyle = isP ? '#132238' : '#26151c';
+      ctx.fillRect(hg.x, hg.y, hg.w, hg.h);
+
+      // Inner plating lines
+      ctx.strokeStyle = isP ? 'rgba(56, 189, 248, 0.14)' : 'rgba(251, 146, 60, 0.14)';
+      ctx.lineWidth = 1;
+      for (let gx = hg.x + 60; gx < hg.x + hg.w; gx += 60) {
+        ctx.beginPath(); ctx.moveTo(gx, hg.y); ctx.lineTo(gx, hg.y + hg.h); ctx.stroke();
+      }
+
+      // Metallic bevel border
+      ctx.strokeStyle = isP ? 'rgba(56, 189, 248, 0.45)' : 'rgba(251, 146, 60, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(hg.x, hg.y, hg.w, hg.h);
+
+      // Corner hazard brackets
+      ctx.fillStyle = isP ? '#38bdf8' : '#fb923c';
+      const csz = 12;
+      ctx.fillRect(hg.x, hg.y, csz, 3); ctx.fillRect(hg.x, hg.y, 3, csz);
+      ctx.fillRect(hg.x + hg.w - csz, hg.y, csz, 3); ctx.fillRect(hg.x + hg.w - 3, hg.y, 3, csz);
+      ctx.fillRect(hg.x, hg.y + hg.h - 3, csz, 3); ctx.fillRect(hg.x, hg.y + hg.h - csz, 3, csz);
+      ctx.fillRect(hg.x + hg.w - csz, hg.y + hg.h - 3, csz, 3); ctx.fillRect(hg.x + hg.w - 3, hg.y + hg.h - csz, 3, csz);
+    }
+
+    // Ramps with industrial chevrons
+    for (const r of RAMPS) {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.2)';
+      for (let sx = r.x + 24; sx < r.x + r.w - 10; sx += 28) {
+        ctx.beginPath();
+        ctx.moveTo(sx, r.y + 10);
+        ctx.lineTo(sx, r.y + r.h - 10);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawCrystalNode(x, y) {
+    const img = sprites.crystal_node;
+    if (img && img.loaded) {
+      ctx.drawImage(img, x - 32, y - 32, 64, 64);
+      return;
+    }
+    const pulse = 0.85 + Math.sin(state.time * 3 + x) * 0.15;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Ground glow
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 32);
+    g.addColorStop(0, 'rgba(34, 211, 238, ' + (0.45 * pulse) + ')');
+    g.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
+
+    // Cluster of sharp crystal shards
+    const shards = [
+      { ang: -0.45, len: 24, w: 9, col: '#06b6d4' },
+      { ang: 0.4,   len: 22, w: 8, col: '#0891b2' },
+      { ang: -0.95, len: 17, w: 7, col: '#22d3ee' },
+      { ang: 0.95,  len: 16, w: 7, col: '#0ea5e9' },
+      { ang: 0.0,   len: 28, w: 10, col: '#67e8f9' }
+    ];
+    for (const sh of shards) {
+      ctx.save();
+      ctx.rotate(sh.ang);
+      ctx.fillStyle = sh.col;
+      ctx.strokeStyle = '#cffafe';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -sh.len);
+      ctx.lineTo(sh.w / 2, -sh.len * 0.25);
+      ctx.lineTo(sh.w * 0.35, 6);
+      ctx.lineTo(-sh.w * 0.35, 6);
+      ctx.lineTo(-sh.w / 2, -sh.len * 0.25);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(label, x, y + 4);
       ctx.restore();
     }
+    ctx.restore();
+  }
+
+  function drawGasVent(x, y) {
+    const img = sprites.gas_vent;
+    if (img && img.loaded) {
+      ctx.drawImage(img, x - 37, y - 37, 74, 74);
+      return;
+    }
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Outer rocky crater
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 28, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing green core
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+    g.addColorStop(0, '#4ade80');
+    g.addColorStop(0.55, 'rgba(34, 197, 94, 0.6)');
+    g.addColorStop(1, 'rgba(22, 163, 74, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0, 0, 22, 15, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Animated rising gas puffs
+    for (let i = 0; i < 3; i++) {
+      const t = (state.time * 0.9 + i * 0.33) % 1;
+      const py = -4 - t * 26;
+      const px = Math.sin(state.time * 3 + i * 2) * 6;
+      ctx.fillStyle = 'rgba(134, 239, 172, ' + ((1 - t) * 0.55) + ')';
+      ctx.beginPath();
+      ctx.arc(px, py, 4 + t * 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawBuildingVector(b) {
+    const img = sprites[b.spriteKey];
+    const sz = b.type === 'command' ? 132 : 104;
+    if (img && img.loaded) {
+      ctx.drawImage(img, b.x - sz / 2, b.y - sz / 2, sz, sz);
+      return;
+    }
+
+    const p = getPalette(b.faction);
+    ctx.save();
+    ctx.translate(b.x, b.y);
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(4, 8, b.radius * 0.95, b.radius * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (b.type === 'command') {
+      // Octagonal armored fortress
+      ctx.fillStyle = p.metal;
+      ctx.strokeStyle = p.light;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const r = 46;
+        const px = Math.cos(a) * r, py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Inner armored deck
+      ctx.fillStyle = p.dark;
+      ctx.fillRect(-26, -24, 52, 48);
+      ctx.strokeStyle = p.main;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-26, -24, 52, 48);
+
+      // Glowing energy core
+      const pulse = 0.7 + Math.sin(state.time * 4) * 0.3;
+      ctx.fillStyle = p.glow;
+      ctx.globalAlpha = pulse;
+      ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Rotating radar dish
+      ctx.save();
+      ctx.rotate(state.time * 1.4);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 18, -0.7, 0.7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(18, 0); ctx.stroke();
+      ctx.restore();
+    } else if (b.type === 'factory') {
+      // Heavy industrial vehicle bay
+      ctx.fillStyle = p.metal;
+      ctx.strokeStyle = p.light;
+      ctx.lineWidth = 2;
+      ctx.fillRect(-38, -30, 76, 60);
+      ctx.strokeRect(-38, -30, 76, 60);
+
+      // Roof ribs
+      ctx.fillStyle = p.dark;
+      ctx.fillRect(-32, -24, 42, 48);
+      ctx.fillStyle = p.main;
+      for (let y = -18; y <= 14; y += 12) {
+        ctx.fillRect(-28, y, 34, 6);
+      }
+
+      // Assembly bay exit ramp
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(14, -18, 22, 36);
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(14, -18, 22, 36);
+    } else if (b.type === 'hangar') {
+      // Airfield landing pad
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = p.light;
+      ctx.lineWidth = 2;
+      ctx.fillRect(-40, -32, 80, 64);
+      ctx.strokeRect(-40, -32, 80, 64);
+
+      // Runway circle & H marking
+      ctx.strokeStyle = p.glow;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(-6, 0, 20, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = p.glow;
+      ctx.fillRect(-14, -10, 4, 20);
+      ctx.fillRect(-2, -10, 4, 20);
+      ctx.fillRect(-14, -2, 16, 4);
+
+      // Control tower on right
+      ctx.fillStyle = p.main;
+      ctx.fillRect(20, -24, 14, 48);
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(27, -14, 3, 0, Math.PI * 2); ctx.fill();
+    } else if (b.type === 'refinery') {
+      // Gas extractor rig
+      ctx.fillStyle = p.metal;
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-34, -26, 68, 52);
+      ctx.strokeRect(-34, -26, 68, 52);
+
+      // Twin gas storage cylinders
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath(); ctx.arc(-14, 0, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(14, 0, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#86efac';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(-14, 0, 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(14, 0, 13, 0, Math.PI * 2); ctx.stroke();
+
+      // Connecting pipe
+      ctx.fillStyle = p.light;
+      ctx.fillRect(-14, -4, 28, 8);
+    } else {
+      // Missile Turret
+      ctx.fillStyle = p.metal;
+      ctx.strokeStyle = p.light;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.rotate(b.angle || 0);
+      ctx.fillStyle = p.main;
+      ctx.fillRect(-10, -14, 20, 28);
+      // Twin missile pods
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(4, -12, 18, 7);
+      ctx.fillRect(4, 5, 18, 7);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(19, -11, 4, 5);
+      ctx.fillRect(19, 6, 4, 5);
+    }
+
+    ctx.restore();
+  }
+
+  function drawUnitVector(u) {
+    const img = sprites[u.spriteKey];
+    const sz = u.type === 'zeppelin' ? 98 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 76 : 64);
+    if (img && img.loaded) {
+      ctx.drawImage(img, u.x - sz / 2, u.y - sz / 2, sz, sz);
+      return;
+    }
+
+    const p = getPalette(u.faction);
+    ctx.save();
+    ctx.translate(u.x, u.y);
+
+    // Shadow (offset further for air units)
+    ctx.fillStyle = u.air ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(u.air ? 12 : 3, u.air ? 22 : 5, u.radius * 0.85, u.radius * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(u.angle || 0);
+
+    if (u.type === 'tank') {
+      // Tracks
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-20, -16, 40, 7);
+      ctx.fillRect(-20, 9, 40, 7);
+      // Hull
+      ctx.fillStyle = p.dark;
+      ctx.strokeStyle = p.light;
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(-17, -11, 34, 22);
+      ctx.strokeRect(-17, -11, 34, 22);
+      // Turret & Cannon
+      ctx.fillStyle = p.main;
+      ctx.beginPath(); ctx.arc(-2, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(4, -2.5, 22, 5);
+    } else if (u.type === 'artillery') {
+      // Heavy tracks
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-22, -16, 44, 7);
+      ctx.fillRect(-22, 9, 44, 7);
+      // Chassis
+      ctx.fillStyle = p.metal;
+      ctx.strokeStyle = p.light;
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(-19, -11, 38, 22);
+      ctx.strokeRect(-19, -11, 38, 22);
+      // Rocket launcher rack
+      ctx.fillStyle = p.main;
+      ctx.fillRect(-12, -10, 22, 20);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(8, -8, 12, 4);
+      ctx.fillRect(8, -2, 12, 4);
+      ctx.fillRect(8, 4, 12, 4);
+    } else if (u.type === 'harvester') {
+      // Industrial mining truck
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-16, -14, 32, 28);
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(-14, -10, 24, 20);
+      ctx.strokeRect(-14, -10, 24, 20);
+      // Front mining drills
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(10, -8); ctx.lineTo(21, -4); ctx.lineTo(10, 0);
+      ctx.moveTo(10, 0); ctx.lineTo(21, 4); ctx.lineTo(10, 8);
+      ctx.fill();
+      // Crystal cargo glow
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(-10, -6, 12, 12);
+    } else if (u.type === 'fighter') {
+      // Swept-wing jet
+      ctx.fillStyle = p.main;
+      ctx.strokeStyle = p.glow;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(22, 0);
+      ctx.lineTo(-10, -20);
+      ctx.lineTo(-4, -5);
+      ctx.lineTo(-16, -8);
+      ctx.lineTo(-14, 0);
+      ctx.lineTo(-16, 8);
+      ctx.lineTo(-4, 5);
+      ctx.lineTo(-10, 20);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Cockpit
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.ellipse(5, 0, 6, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Engine thruster
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(-16, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+    } else if (u.type === 'bomber') {
+      // Heavy twin-wing stealth bomber
+      ctx.fillStyle = p.dark;
+      ctx.strokeStyle = p.light;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(24, 0);
+      ctx.lineTo(0, -26);
+      ctx.lineTo(-14, -22);
+      ctx.lineTo(-8, -7);
+      ctx.lineTo(-20, -9);
+      ctx.lineTo(-16, 0);
+      ctx.lineTo(-20, 9);
+      ctx.lineTo(-8, 7);
+      ctx.lineTo(-14, 22);
+      ctx.lineTo(0, 26);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = p.glow;
+      ctx.beginPath(); ctx.ellipse(8, 0, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (u.type === 'zeppelin') {
+      // Massive armored war blimp
+      ctx.fillStyle = p.main;
+      ctx.strokeStyle = p.glow;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 34, 18, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      // Armor ribs
+      ctx.strokeStyle = p.dark;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-12, -16); ctx.lineTo(-12, 16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8, -17); ctx.lineTo(8, 17); ctx.stroke();
+      // Tail fins
+      ctx.fillStyle = p.dark;
+      ctx.fillRect(-38, -14, 10, 28);
+      // Nose emblem
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(24, 0, 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.restore();
   }
 
   function drawHpBar(x, y, w, hp, maxHp, faction) {
     const ratio = Math.max(0, Math.min(1, hp / maxHp));
-    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
     ctx.fillRect(x - w / 2, y, w, 5);
     ctx.fillStyle = faction === 'player' ? '#22d3ee' : '#fb7138';
     ctx.fillRect(x - w / 2, y, w * ratio, 5);
@@ -608,75 +1079,80 @@
     const mapImg = sprites.map;
     if (mapImg && mapImg.loaded) {
       ctx.drawImage(mapImg, 0, 0, WORLD_W, WORLD_H);
+      for (const hg of HIGH_GROUNDS) {
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.25)';
+        ctx.setLineDash([8, 6]);
+        ctx.strokeRect(hg.x, hg.y, hg.w, hg.h);
+        ctx.setLineDash([]);
+      }
+      for (const r of RAMPS) {
+        ctx.fillStyle = 'rgba(255, 215, 120, 0.12)';
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+      }
     } else {
-      const grad = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
-      grad.addColorStop(0, '#09111f');
-      grad.addColorStop(0.5, '#131d2e');
-      grad.addColorStop(1, '#1d1019');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      drawProceduralMap();
     }
 
-    for (const hg of HIGH_GROUNDS) {
-      ctx.strokeStyle = 'rgba(103, 232, 249, 0.25)';
-      ctx.setLineDash([8, 6]);
-      ctx.strokeRect(hg.x, hg.y, hg.w, hg.h);
-      ctx.setLineDash([]);
-    }
-    for (const r of RAMPS) {
-      ctx.fillStyle = 'rgba(255, 215, 120, 0.12)';
-      ctx.fillRect(r.x, r.y, r.w, r.h);
-    }
-
+    // Gas vents
     for (const vent of state.gasVents) {
-      drawEntitySprite('gas_vent', vent.x, vent.y, 74, 'player', 'فتحة غاز');
+      drawGasVent(vent.x, vent.y);
       ctx.fillStyle = '#86efac';
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🟢 ' + vent.gasLeft, vent.x, vent.y + 44);
+      ctx.fillText('🟢 ' + vent.gasLeft, vent.x, vent.y + 38);
     }
 
+    // Crystal nodes
     for (const node of state.crystalNodes) {
       if (node.amount <= 0) continue;
-      drawEntitySprite('crystal_node', node.x, node.y, 64, 'player', 'جواهر');
+      drawCrystalNode(node.x, node.y);
       ctx.fillStyle = '#67e8f9';
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('💎 ' + node.amount, node.x, node.y + 38);
+      ctx.fillText('💎 ' + node.amount, node.x, node.y + 32);
     }
 
+    // Buildings
     for (const b of state.buildings) {
       const sz = b.type === 'command' ? 132 : 104;
-      drawEntitySprite(b.spriteKey, b.x, b.y, sz, b.faction, b.label);
+      drawBuildingVector(b);
       drawHpBar(b.x, b.y - sz * 0.44, 68, b.hp, b.maxHp, b.faction);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.label, b.x, b.y + sz * 0.48);
     }
 
-    for (const u of state.units) {
+    // Ground units first, then Air units on top
+    const orderedUnits = state.units.slice().sort(function (a, b) { return (a.air ? 1 : 0) - (b.air ? 1 : 0); });
+    for (const u of orderedUnits) {
       const sz = u.type === 'zeppelin' ? 98 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 76 : 64);
       if (state.selectedIds.includes(u.id)) {
         ctx.strokeStyle = '#38e8ff';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.ellipse(u.x, u.y + 8, sz * 0.34, sz * 0.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(u.x, u.y + 4, sz * 0.38, sz * 0.26, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
-      drawEntitySprite(u.spriteKey, u.x, u.y, sz, u.faction, u.label);
-      drawHpBar(u.x, u.y - sz * 0.4, 44, u.hp, u.maxHp, u.faction);
+      drawUnitVector(u);
+      drawHpBar(u.x, u.y - sz * 0.42, 44, u.hp, u.maxHp, u.faction);
     }
 
+    // Falling bombs from Zeppelins
     for (const bm of state.bombs) {
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(bm.x, bm.y, 14, 0, Math.PI * 2);
+      ctx.arc(bm.x, bm.y, 16, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.fillStyle = bm.color;
       ctx.beginPath();
-      ctx.arc(bm.x, bm.y - bm.altitude, 7, 0, Math.PI * 2);
+      ctx.ellipse(bm.x, bm.y - bm.altitude, 5, 9, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
+    // Bullet tracers
     for (const tr of state.tracers) {
       ctx.strokeStyle = tr.color;
       ctx.lineWidth = 2.5;
@@ -686,19 +1162,29 @@
       ctx.stroke();
     }
 
+    // Missiles
     for (const p of state.projectiles) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle || 0);
       ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(-8, -2.5, 14, 5);
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(-9, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
 
+    // Explosions
     for (const ex of state.explosions) {
-      ctx.strokeStyle = ex.color;
+      const alpha = Math.max(0, ex.life / (ex.maxLife || 0.45));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = ex.color;
+      ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.r * 0.55, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fef08a';
       ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
     }
 
     ctx.restore();
@@ -707,7 +1193,7 @@
       ctx.fillStyle = 'rgba(4, 8, 15, 0.78)';
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 20px sans-serif';
+      ctx.font = 'bold 22px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(state.gameOver, w / 2, h / 2);
     }
