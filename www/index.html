@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CommandStrike : StarCraft — Nile Safe Studio</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #05070d; color: #e8f6ff;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #gameCanvas { display: block; width: 100vw; height: 100vh; }
+    .hud-top {
+      position: fixed; top: 10px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; z-index: 10; pointer-events: none;
+    }
+    .hud-group { display: flex; gap: 8px; pointer-events: auto; flex-wrap: wrap; }
+    .pill {
+      background: rgba(9, 17, 30, 0.88);
+      border: 1px solid rgba(56, 214, 255, 0.45);
+      border-radius: 12px; padding: 6px 12px; font-size: 13px; font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+    .btn {
+      background: rgba(14, 30, 52, 0.92);
+      color: #dff6ff; border: 1px solid rgba(56, 214, 255, 0.6);
+      border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); background: rgba(34, 92, 140, 0.95); }
+    .btn-attack { border-color: rgba(255, 112, 56, 0.85); color: #ffd5c2; }
+    .hud-bottom {
+      position: fixed; bottom: 10px; left: 10px; right: 10px;
+      display: flex; gap: 8px; overflow-x: auto; z-index: 10;
+      padding-bottom: 4px;
+    }
+    .card-btn {
+      min-width: 112px; background: rgba(9, 17, 30, 0.9);
+      border: 1px solid rgba(56, 214, 255, 0.4); border-radius: 14px;
+      padding: 8px; color: #e8f6ff; text-align: right; cursor: pointer;
+      flex-shrink: 0;
+    }
+    .card-btn:active { transform: scale(0.97); }
+    .card-title { font-size: 12px; font-weight: 800; margin-bottom: 4px; }
+    .card-cost { font-size: 11px; color: #67e8f9; }
+    .status-banner {
+      position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+      background: rgba(10, 20, 36, 0.9); border: 1px solid rgba(255, 145, 66, 0.65);
+      padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      z-index: 10; display: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="hud-top">
+    <div class="hud-group">
+      <div class="pill">💎 بلورات: <span id="crystals">500</span></div>
+      <div class="pill">⚡ طاقة: <span id="energy">150</span></div>
+    </div>
+    <div class="hud-group">
+      <button class="btn" id="btnBase">قاعدتي</button>
+      <button class="btn" id="btnSelectAll">تحديد الجيش</button>
+      <button class="btn btn-attack" id="btnAttackAll">هجوم شامل</button>
+    </div>
+  </div>
+
+  <div class="status-banner" id="statusBanner"></div>
+
+  <div class="hud-bottom" id="actionBar"></div>
+
+  <script src="game.js"></script>
+</body>
+</html>
