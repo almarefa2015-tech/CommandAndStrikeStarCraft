@@ -6,7 +6,7 @@ const WORLD_H = 1400;
 
 const state = {
   crystals: 500,
-  energy: 150,
+  gas: 120,
   camX: 120,
   camY: 120,
   dragging: false,
@@ -14,13 +14,16 @@ const state = {
   dragStartY: 0,
   movedDuringTouch: false,
   selectedIds: [],
+  crystalNodes: [],
+  gasVents: [],
   units: [],
   buildings: [],
   projectiles: [],
-  lasers: [],
+  bombs: [],
+  tracers: [],
   explosions: [],
   enemyTimer: 0,
-  incomeTimer: 0,
+  resourceTimer: 0,
   gameOver: null
 };
 
@@ -36,6 +39,8 @@ const RAMPS = [
 
 const ASSET_PATHS = {
   map: 'assets/map_space_platform.jpg',
+  crystal_node: 'assets/crystal_node.jpg',
+  gas_vent: 'assets/gas_vent.jpg',
   player_command: 'assets/player_command.jpg',
   player_factory: 'assets/player_factory.jpg',
   player_hangar: 'assets/player_hangar.jpg',
@@ -58,9 +63,15 @@ const ASSET_PATHS = {
 const sprites = {};
 for (const [key, src] of Object.entries(ASSET_PATHS)) {
   const img = new Image();
-  img.src = src;
   img.loaded = false;
   img.onload = () => { img.loaded = true; };
+  img.onerror = () => {
+    if (!img.dataset.retried) {
+      img.dataset.retried = '1';
+      img.src = '../' + src;
+    }
+  };
+  img.src = src;
   sprites[key] = img;
 }
 
@@ -78,7 +89,7 @@ function showBanner(text) {
   el.textContent = text;
   el.style.display = 'block';
   clearTimeout(showBanner._t);
-  showBanner._t = setTimeout(() => { el.style.display = 'none'; }, 2200);
+  showBanner._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
 }
 
 let nextId = 1;
@@ -95,29 +106,29 @@ function getElevationBonus(x, y) {
 
 function addBuilding(faction, type, x, y) {
   const specs = {
-    command:  { hp: 1600, radius: 56, range: 230, dmg: 22, cd: 1.1, sprite: `${faction}_command`, label: 'القيادة' },
-    factory:  { hp: 950,  radius: 48, range: 0,   dmg: 0,  cd: 1.0, sprite: `${faction}_factory`, label: 'مصنع المركبات' },
-    hangar:   { hp: 900,  radius: 48, range: 0,   dmg: 0,  cd: 1.0, sprite: `${faction}_hangar`,  label: 'الحظيرة الجوية' },
-    refinery: { hp: 850,  radius: 46, range: 0,   dmg: 0,  cd: 1.0, sprite: `${faction}_refinery`,label: 'مصفاة البلورات' },
-    turret:   { hp: 650,  radius: 34, range: 290, dmg: 28, cd: 0.75,sprite: `${faction}_turret`,  label: 'برج ليزر' }
+    command:  { hp: 1700, radius: 56, range: 230, dmg: 24, cd: 1.0, sprite: `${faction}_command`, label: 'القيادة', weapon: 'bullets' },
+    factory:  { hp: 980,  radius: 48, range: 0,   dmg: 0,  cd: 1.0, sprite: `${faction}_factory`, label: 'مصنع المركبات', weapon: 'none' },
+    hangar:   { hp: 920,  radius: 48, range: 0,   dmg: 0,  cd: 1.0, sprite: `${faction}_hangar`,  label: 'الحظيرة الجوية', weapon: 'none' },
+    refinery: { hp: 860,  radius: 46, range: 0,   dmg: 0,  cd: 1.0, sprite: `${faction}_refinery`,label: 'مصفاة الغاز', weapon: 'none' },
+    turret:   { hp: 680,  radius: 34, range: 300, dmg: 30, cd: 0.65,sprite: `${faction}_turret`,  label: 'برج صواريخ', weapon: 'missile' }
   };
   const s = specs[type] || specs.turret;
   state.buildings.push({
     id: uid(), faction, type, x, y,
     hp: s.hp, maxHp: s.hp,
     radius: s.radius, range: s.range, dmg: s.dmg, cd: s.cd, timer: 0,
-    spriteKey: s.sprite, label: s.label
+    spriteKey: s.sprite, label: s.label, weapon: s.weapon
   });
 }
 
 function addUnit(faction, type, x, y) {
   const specs = {
-    harvester: { hp: 260, speed: 95,  range: 0,   dmg: 0,  cd: 1.0, radius: 22, air: false, sprite: `${faction}_harvester`, label: 'حاصد موارد' },
-    tank:      { hp: 460, speed: 105, range: 210, dmg: 26, cd: 0.9, radius: 26, air: false, sprite: `${faction}_tank`,      label: 'دبابة حوامة' },
-    artillery: { hp: 320, speed: 75,  range: 360, dmg: 52, cd: 1.8, radius: 26, air: false, sprite: `${faction}_artillery`, label: 'مدفعية بلازما' },
-    fighter:   { hp: 280, speed: 165, range: 240, dmg: 22, cd: 0.55,radius: 24, air: true,  sprite: `${faction}_fighter`,   label: 'مقاتلة نجمية' },
-    bomber:    { hp: 440, speed: 120, range: 230, dmg: 60, cd: 1.5, radius: 28, air: true,  sprite: `${faction}_bomber`,    label: 'قاذفة ثقيلة' },
-    zeppelin:  { hp: 900, speed: 70,  range: 270, dmg: 42, cd: 1.0, radius: 36, air: true,  sprite: `${faction}_zeppelin`,  label: 'منطاد حربي' }
+    harvester: { hp: 280, speed: 98,  range: 0,   dmg: 0,  cd: 1.0, radius: 22, air: false, sprite: `${faction}_harvester`, label: 'حاصد موارد', weapon: 'none' },
+    tank:      { hp: 480, speed: 108, range: 220, dmg: 28, cd: 0.75,radius: 26, air: false, sprite: `${faction}_tank`,      label: 'دبابة قتالية', weapon: 'bullets' },
+    artillery: { hp: 340, speed: 76,  range: 370, dmg: 56, cd: 1.65,radius: 26, air: false, sprite: `${faction}_artillery`, label: 'قاذفة صواريخ', weapon: 'missile' },
+    fighter:   { hp: 300, speed: 170, range: 245, dmg: 24, cd: 0.5, radius: 24, air: true,  sprite: `${faction}_fighter`,   label: 'مقاتلة جوية', weapon: 'bullets' },
+    bomber:    { hp: 450, speed: 122, range: 235, dmg: 64, cd: 1.4, radius: 28, air: true,  sprite: `${faction}_bomber`,    label: 'قاذفة صواريخ جوية', weapon: 'missile' },
+    zeppelin:  { hp: 960, speed: 72,  range: 250, dmg: 78, cd: 1.7, radius: 36, air: true,  sprite: `${faction}_zeppelin`,  label: 'منطاد قاذف قنابل', weapon: 'bomb_drop' }
   };
   const s = specs[type] || specs.tank;
   state.units.push({
@@ -126,32 +137,56 @@ function addUnit(faction, type, x, y) {
     hp: s.hp, maxHp: s.hp,
     speed: s.speed, range: s.range, dmg: s.dmg, cd: s.cd, timer: 0,
     radius: s.radius, air: s.air,
-    spriteKey: s.sprite, label: s.label
+    spriteKey: s.sprite, label: s.label, weapon: s.weapon
   });
+}
+
+function initResources() {
+  state.crystalNodes = [
+    { id: uid(), x: 260, y: 470, amount: 2200, maxAmount: 2200 },
+    { id: uid(), x: 320, y: 530, amount: 2200, maxAmount: 2200 },
+    { id: uid(), x: 1160, y: 680, amount: 3000, maxAmount: 3000 },
+    { id: uid(), x: 1240, y: 740, amount: 3000, maxAmount: 3000 },
+    { id: uid(), x: 2080, y: 920, amount: 2200, maxAmount: 2200 },
+    { id: uid(), x: 2140, y: 990, amount: 2200, maxAmount: 2200 }
+  ];
+
+  state.gasVents = [
+    { id: uid(), x: 540, y: 500, gasLeft: 2400, maxGas: 2400, hasRefinery: false, owner: null },
+    { id: uid(), x: 1200, y: 560, gasLeft: 3200, maxGas: 3200, hasRefinery: false, owner: null },
+    { id: uid(), x: 1840, y: 900, gasLeft: 2400, maxGas: 2400, hasRefinery: false, owner: null }
+  ];
 }
 
 function initMatch() {
   state.crystals = 500;
-  state.energy = 150;
+  state.gas = 120;
   state.units = [];
   state.buildings = [];
   state.projectiles = [];
-  state.lasers = [];
+  state.bombs = [];
+  state.tracers = [];
   state.explosions = [];
   state.selectedIds = [];
   state.gameOver = null;
 
+  initResources();
+
   addBuilding('player', 'command', 420, 340);
   addBuilding('player', 'factory', 620, 290);
-  addBuilding('player', 'refinery', 340, 480);
-  addUnit('player', 'harvester', 460, 490);
+  addUnit('player', 'harvester', 450, 460);
+  addUnit('player', 'harvester', 500, 480);
   addUnit('player', 'tank', 640, 430);
   addUnit('player', 'tank', 700, 460);
   addUnit('player', 'fighter', 580, 380);
 
   addBuilding('enemy', 'command', 1940, 1020);
   addBuilding('enemy', 'factory', 1760, 1080);
+  addBuilding('enemy', 'refinery', 1840, 900);
   addBuilding('enemy', 'turret', 1650, 960);
+  const enemyVent = state.gasVents.find(v => Math.hypot(v.x - 1840, v.y - 900) < 60);
+  if (enemyVent) { enemyVent.hasRefinery = true; enemyVent.owner = 'enemy'; }
+
   addUnit('enemy', 'tank', 1620, 1040);
   addUnit('enemy', 'tank', 1680, 1120);
   addUnit('enemy', 'fighter', 1740, 950);
@@ -168,16 +203,16 @@ function centerOnPlayerBase() {
 }
 
 const ACTIONS = [
-  { label: 'برج ليزر', costC: 100, costE: 40, kind: 'build', type: 'turret' },
-  { label: 'مصفاة بلورات', costC: 140, costE: 50, kind: 'build', type: 'refinery' },
-  { label: 'مصنع مركبات', costC: 180, costE: 80, kind: 'build', type: 'factory' },
-  { label: 'حظيرة جوية', costC: 220, costE: 100, kind: 'build', type: 'hangar' },
-  { label: 'حاصد موارد', costC: 75, costE: 20, kind: 'unit', type: 'harvester' },
-  { label: 'دبابة حوامة', costC: 130, costE: 40, kind: 'unit', type: 'tank' },
-  { label: 'مدفعية بلازما', costC: 190, costE: 65, kind: 'unit', type: 'artillery' },
-  { label: 'مقاتلة نجمية', costC: 150, costE: 50, kind: 'unit', type: 'fighter' },
-  { label: 'قاذفة ثقيلة', costC: 240, costE: 85, kind: 'unit', type: 'bomber' },
-  { label: 'منطاد حربي', costC: 360, costE: 130, kind: 'unit', type: 'zeppelin' }
+  { label: 'مصفاة على فتحة غاز', costC: 120, costG: 0,   kind: 'build_refinery' },
+  { label: 'برج صواريخ',        costC: 110, costG: 30,  kind: 'build', type: 'turret' },
+  { label: 'مصنع مركبات',       costC: 180, costG: 60,  kind: 'build', type: 'factory' },
+  { label: 'حظيرة جوية',        costC: 220, costG: 90,  kind: 'build', type: 'hangar' },
+  { label: 'حاصد موارد',        costC: 75,  costG: 15,  kind: 'unit',  type: 'harvester' },
+  { label: 'دبابة قتالية',       costC: 130, costG: 35,  kind: 'unit',  type: 'tank' },
+  { label: 'قاذفة صواريخ',       costC: 190, costG: 65,  kind: 'unit',  type: 'artillery' },
+  { label: 'مقاتلة جوية',        costC: 150, costG: 45,  kind: 'unit',  type: 'fighter' },
+  { label: 'قاذفة صواريخ جوية', costC: 240, costG: 80,  kind: 'unit',  type: 'bomber' },
+  { label: 'منطاد قاذف قنابل',  costC: 340, costG: 140, kind: 'unit',  type: 'zeppelin' }
 ];
 
 function renderActionBar() {
@@ -186,7 +221,7 @@ function renderActionBar() {
   for (const act of ACTIONS) {
     const btn = document.createElement('button');
     btn.className = 'card-btn';
-    btn.innerHTML = `<div class="card-title">${act.label}</div><div class="card-cost">💎 ${act.costC} | ⚡ ${act.costE}</div>`;
+    btn.innerHTML = `<div class="card-title">${act.label}</div><div class="card-cost">💎 ${act.costC} | 🟢 ${act.costG}</div>`;
     btn.onclick = () => executeAction(act);
     bar.appendChild(btn);
   }
@@ -207,10 +242,25 @@ function getSpawnPoint(faction, preferAir = false) {
 
 function executeAction(act) {
   if (state.gameOver) return;
-  if (state.crystals < act.costC || state.energy < act.costE) {
-    showBanner('الموارد غير كافية');
+  if (state.crystals < act.costC || state.gas < act.costG) {
+    showBanner('الجواهر أو الغاز غير كافيين');
     return;
   }
+
+  if (act.kind === 'build_refinery') {
+    const freeVent = state.gasVents.find(v => !v.hasRefinery && v.gasLeft > 0);
+    if (!freeVent) {
+      showBanner('لا توجد فتحة غاز فارغة متاحة حالياً');
+      return;
+    }
+    state.crystals -= act.costC;
+    freeVent.hasRefinery = true;
+    freeVent.owner = 'player';
+    addBuilding('player', 'refinery', freeVent.x, freeVent.y);
+    showBanner('تم تركيب مصفاة الغاز فوق الفتحة');
+    return;
+  }
+
   const cmd = state.buildings.find(b => b.faction === 'player');
   if (!cmd) return;
 
@@ -224,8 +274,8 @@ function executeAction(act) {
       return;
     }
     state.crystals -= act.costC;
-    state.energy -= act.costE;
-    const angle = (state.buildings.length * 1.15);
+    state.gas -= act.costG;
+    const angle = state.buildings.length * 1.15;
     const bx = Math.max(220, Math.min(WORLD_W - 220, cmd.x + Math.cos(angle) * 150));
     const by = Math.max(200, Math.min(WORLD_H - 200, cmd.y + Math.sin(angle) * 140));
     addBuilding('player', act.type, bx, by);
@@ -237,10 +287,10 @@ function executeAction(act) {
       return;
     }
     state.crystals -= act.costC;
-    state.energy -= act.costE;
+    state.gas -= act.costG;
     const sp = getSpawnPoint('player', isAir);
     addUnit('player', act.type, sp.x, sp.y);
-    showBanner(`تم تدريب ${act.label}`);
+    showBanner(`تم تجهيز ${act.label}`);
   }
 }
 
@@ -261,7 +311,7 @@ document.getElementById('btnAttackAll').onclick = () => {
     u.ty = target.y + (Math.random() - 0.5) * 90;
   }
   state.selectedIds = army.map(u => u.id);
-  showBanner('تحرك هجومي شامل نحو قاعدة العدو');
+  showBanner('تحرك هجومي شامل نحو العدو');
 };
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -312,42 +362,77 @@ canvas.addEventListener('pointerup', (e) => {
   }
 });
 
-function fireAtTarget(attacker, target) {
+function fireWeapon(attacker, target) {
   const elev = getElevationBonus(attacker.x, attacker.y);
   const dmg = attacker.dmg * elev;
-  if (attacker.type === 'artillery' || attacker.type === 'bomber' || attacker.type === 'zeppelin') {
+
+  if (attacker.weapon === 'bomb_drop') {
+    state.bombs.push({
+      x: target.x,
+      y: target.y,
+      altitude: 145,
+      fallSpeed: 290,
+      splashRadius: 68,
+      dmg,
+      faction: attacker.faction,
+      color: attacker.faction === 'player' ? '#fbbf24' : '#ff6a2b'
+    });
+    return;
+  }
+
+  if (attacker.weapon === 'missile') {
     state.projectiles.push({
       x: attacker.x, y: attacker.y,
       tx: target.x, ty: target.y,
       target, dmg,
-      color: attacker.faction === 'player' ? '#38e8ff' : '#ff6a2b'
+      color: attacker.faction === 'player' ? '#f59e0b' : '#ff5522'
     });
-  } else {
-    state.lasers.push({
-      x1: attacker.x, y1: attacker.y,
-      x2: target.x, y2: target.y,
-      life: 0.14,
-      color: attacker.faction === 'player' ? '#4df3ff' : '#ff6b2b'
-    });
-    target.hp -= dmg;
+    return;
   }
+
+  state.tracers.push({
+    x1: attacker.x, y1: attacker.y,
+    x2: target.x + (Math.random() - 0.5) * 8,
+    y2: target.y + (Math.random() - 0.5) * 8,
+    life: 0.11,
+    color: attacker.faction === 'player' ? '#fde047' : '#fb7185'
+  });
+  target.hp -= dmg;
 }
 
 function update(dt) {
   if (state.gameOver) return;
 
-  state.incomeTimer += dt;
-  if (state.incomeTimer >= 2.0) {
-    state.incomeTimer = 0;
-    const refineries = state.buildings.filter(b => b.faction === 'player' && b.type === 'refinery').length;
+  state.resourceTimer += dt;
+  if (state.resourceTimer >= 2.0) {
+    state.resourceTimer = 0;
+
     const harvesters = state.units.filter(u => u.faction === 'player' && u.type === 'harvester').length;
-    state.crystals += 12 + refineries * 10 + harvesters * 6;
-    state.energy = Math.min(999, state.energy + 4 + refineries * 3);
+    if (harvesters > 0) {
+      let minedCrystal = 0;
+      for (const node of state.crystalNodes) {
+        if (node.amount > 0) {
+          const take = Math.min(node.amount, harvesters * 7);
+          node.amount -= take;
+          minedCrystal += take;
+          if (minedCrystal >= harvesters * 14) break;
+        }
+      }
+      state.crystals += minedCrystal;
+    }
+
+    for (const vent of state.gasVents) {
+      if (vent.hasRefinery && vent.owner === 'player' && vent.gasLeft > 0) {
+        const takeGas = Math.min(vent.gasLeft, 14);
+        vent.gasLeft -= takeGas;
+        state.gas += takeGas;
+      }
+    }
   }
 
   state.enemyTimer += dt;
   const enemyCmd = state.buildings.find(b => b.faction === 'enemy');
-  if (enemyCmd && state.enemyTimer >= 7.5) {
+  if (enemyCmd && state.enemyTimer >= 8.0) {
     state.enemyTimer = 0;
     const pool = ['tank', 'tank', 'fighter', 'zeppelin'];
     const pick = pool[Math.floor(Math.random() * pool.length)];
@@ -382,7 +467,7 @@ function update(dt) {
       const target = enemyUnit || enemyBldg;
       if (target) {
         u.timer = u.cd;
-        fireAtTarget(u, target);
+        fireWeapon(u, target);
       }
     }
   }
@@ -393,8 +478,27 @@ function update(dt) {
       const target = state.units.find(u => u.faction !== b.faction && Math.hypot(u.x - b.x, u.y - b.y) <= b.range);
       if (target) {
         b.timer = b.cd;
-        fireAtTarget(b, target);
+        fireWeapon(b, target);
       }
+    }
+  }
+
+  for (let i = state.bombs.length - 1; i >= 0; i--) {
+    const bm = state.bombs[i];
+    bm.altitude -= bm.fallSpeed * dt;
+    if (bm.altitude <= 0) {
+      for (const u of state.units) {
+        if (u.faction !== bm.faction && Math.hypot(u.x - bm.x, u.y - bm.y) <= bm.splashRadius) {
+          u.hp -= bm.dmg;
+        }
+      }
+      for (const b of state.buildings) {
+        if (b.faction !== bm.faction && Math.hypot(b.x - bm.x, b.y - bm.y) <= bm.splashRadius) {
+          b.hp -= bm.dmg;
+        }
+      }
+      state.explosions.push({ x: bm.x, y: bm.y, r: 12, maxR: bm.splashRadius, life: 0.45, color: bm.color });
+      state.bombs.splice(i, 1);
     }
   }
 
@@ -407,24 +511,24 @@ function update(dt) {
     const d = Math.hypot(dx, dy);
     if (d < 16) {
       if (p.target && p.target.hp > 0) p.target.hp -= p.dmg;
-      state.explosions.push({ x: p.x, y: p.y, r: 8, maxR: 46, life: 0.35, color: p.color });
+      state.explosions.push({ x: p.x, y: p.y, r: 8, maxR: 44, life: 0.35, color: p.color });
       state.projectiles.splice(i, 1);
     } else {
-      const spd = 420 * dt;
+      const spd = 440 * dt;
       p.x += (dx / d) * spd;
       p.y += (dy / d) * spd;
     }
   }
 
-  for (let i = state.lasers.length - 1; i >= 0; i--) {
-    state.lasers[i].life -= dt;
-    if (state.lasers[i].life <= 0) state.lasers.splice(i, 1);
+  for (let i = state.tracers.length - 1; i >= 0; i--) {
+    state.tracers[i].life -= dt;
+    if (state.tracers[i].life <= 0) state.tracers.splice(i, 1);
   }
 
   for (let i = state.explosions.length - 1; i >= 0; i--) {
     const ex = state.explosions[i];
     ex.life -= dt;
-    ex.r += 110 * dt;
+    ex.r += 120 * dt;
     if (ex.life <= 0) state.explosions.splice(i, 1);
   }
 
@@ -439,6 +543,10 @@ function update(dt) {
   for (let i = state.buildings.length - 1; i >= 0; i--) {
     if (state.buildings[i].hp <= 0) {
       const b = state.buildings[i];
+      if (b.type === 'refinery') {
+        const vent = state.gasVents.find(v => Math.hypot(v.x - b.x, v.y - b.y) < 35);
+        if (vent) { vent.hasRefinery = false; vent.owner = null; }
+      }
       state.explosions.push({ x: b.x, y: b.y, r: 10, maxR: 75, life: 0.55, color: b.faction === 'player' ? '#38e8ff' : '#ff6a2b' });
       state.buildings.splice(i, 1);
     }
@@ -450,7 +558,7 @@ function update(dt) {
   else if (!playerHasCmd) state.gameOver = 'سقطت قاعدتك — انقر لإعادة المحاولة';
 
   document.getElementById('crystals').textContent = Math.floor(state.crystals);
-  document.getElementById('energy').textContent = Math.floor(state.energy);
+  document.getElementById('gas').textContent = Math.floor(state.gas);
 }
 
 function drawEntitySprite(key, x, y, size, faction, label) {
@@ -512,6 +620,23 @@ function render() {
     ctx.fillRect(r.x, r.y, r.w, r.h);
   }
 
+  for (const vent of state.gasVents) {
+    drawEntitySprite('gas_vent', vent.x, vent.y, 74, 'player', 'فتحة غاز');
+    ctx.fillStyle = '#86efac';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`🟢 ${vent.gasLeft}`, vent.x, vent.y + 44);
+  }
+
+  for (const node of state.crystalNodes) {
+    if (node.amount <= 0) continue;
+    drawEntitySprite('crystal_node', node.x, node.y, 64, 'player', 'جواهر');
+    ctx.fillStyle = '#67e8f9';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`💎 ${node.amount}`, node.x, node.y + 38);
+  }
+
   for (const b of state.buildings) {
     const sz = b.type === 'command' ? 132 : 104;
     drawEntitySprite(b.spriteKey, b.x, b.y, sz, b.faction, b.label);
@@ -519,7 +644,7 @@ function render() {
   }
 
   for (const u of state.units) {
-    const sz = u.type === 'zeppelin' ? 96 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 76 : 64);
+    const sz = u.type === 'zeppelin' ? 98 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 76 : 64);
     if (state.selectedIds.includes(u.id)) {
       ctx.strokeStyle = '#38e8ff';
       ctx.lineWidth = 2.5;
@@ -531,19 +656,33 @@ function render() {
     drawHpBar(u.x, u.y - sz * 0.4, 44, u.hp, u.maxHp, u.faction);
   }
 
-  for (const l of state.lasers) {
-    ctx.strokeStyle = l.color;
-    ctx.lineWidth = 3.5;
+  for (const bm of state.bombs) {
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(l.x1, l.y1);
-    ctx.lineTo(l.x2, l.y2);
+    ctx.arc(bm.x, bm.y, 14, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const bombY = bm.y - bm.altitude;
+    ctx.fillStyle = bm.color;
+    ctx.beginPath();
+    ctx.arc(bm.x, bombY, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const tr of state.tracers) {
+    ctx.strokeStyle = tr.color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(tr.x1, tr.y1);
+    ctx.lineTo(tr.x2, tr.y2);
     ctx.stroke();
   }
 
   for (const p of state.projectiles) {
     ctx.fillStyle = p.color;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
     ctx.fill();
   }
 
