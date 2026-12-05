@@ -19,6 +19,7 @@ jobs:
           if [ -d "assets" ]; then
             cp -rn assets/* www/assets/ 2>/dev/null || true
           fi
+          ls -la www/assets || true
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
