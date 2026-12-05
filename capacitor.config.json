@@ -1,0 +1,8 @@
+{
+  "appId": "com.nilesafestudio.commandstrike.starfront",
+  "appName": "CommandStrike : StarCraft",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
