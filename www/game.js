@@ -6,9 +6,81 @@
   const WORLD_W = 2400;
   const WORLD_H = 1400;
 
+  const HIGH_GROUNDS = [
+    { x: 180, y: 160, w: 680, h: 420 },
+    { x: 1540, y: 820, w: 680, h: 420 }
+  ];
+
+  const RAMPS = [
+    { x: 860, y: 310, w: 220, h: 150 },
+    { x: 1320, y: 940, w: 220, h: 150 }
+  ];
+
+  const STARS = [];
+  for (let i = 0; i < 160; i++) {
+    STARS.push({
+      x: (i * 397) % WORLD_W,
+      y: (i * 251) % WORLD_H,
+      r: (i % 3 === 0) ? 1.8 : 1.0,
+      a: 0.25 + ((i * 17) % 60) / 100
+    });
+  }
+
+  // Supported sprite keys for custom assets (supports .png, .webp, and .jpg)
+  const ASSET_KEYS = [
+    'map',
+    'crystal_node',
+    'gas_vent',
+    'player_command',
+    'player_factory',
+    'player_hangar',
+    'player_refinery',
+    'player_turret',
+    'player_tank',
+    'player_artillery',
+    'player_harvester',
+    'player_fighter',
+    'player_bomber',
+    'player_zeppelin',
+    'enemy_command',
+    'enemy_factory',
+    'enemy_turret',
+    'enemy_tank',
+    'enemy_fighter',
+    'enemy_zeppelin'
+  ];
+
+  const sprites = {};
+  const EXTS = ['png', 'webp', 'jpg'];
+
+  for (const key of ASSET_KEYS) {
+    const img = new Image();
+    img.loaded = false;
+    img.extIndex = 0;
+    img.basePrefix = key === 'map' ? 'map_space_platform' : key;
+
+    img.onload = function () {
+      img.loaded = true;
+    };
+
+    img.onerror = function () {
+      img.extIndex += 1;
+      if (img.extIndex < EXTS.length) {
+        img.src = './assets/' + img.basePrefix + '.' + EXTS[img.extIndex];
+      } else if (!img.dataset.relFallback) {
+        img.dataset.relFallback = '1';
+        img.extIndex = 0;
+        img.src = 'assets/' + img.basePrefix + '.' + EXTS[0];
+      }
+    };
+
+    img.src = './assets/' + img.basePrefix + '.' + EXTS[0];
+    sprites[key] = img;
+  }
+
   const state = {
-    crystals: 500,
-    gas: 120,
+    crystals: 650,
+    gas: 180,
     camX: 120,
     camY: 120,
     dragging: false,
@@ -24,70 +96,12 @@
     bombs: [],
     tracers: [],
     explosions: [],
-    enemyTimer: 0,
+    enemySpawnTimer: -12, // Grace period at match start so player can build & prepare
+    enemyWaveTimer: 0,
     resourceTimer: 0,
     time: 0,
     gameOver: null
   };
-
-  const HIGH_GROUNDS = [
-    { x: 180, y: 160, w: 680, h: 420 },
-    { x: 1540, y: 820, w: 680, h: 420 }
-  ];
-
-  const RAMPS = [
-    { x: 860, y: 310, w: 220, h: 150 },
-    { x: 1320, y: 940, w: 220, h: 150 }
-  ];
-
-  // Decorative stars for the space platform backdrop
-  const STARS = [];
-  for (let i = 0; i < 160; i++) {
-    STARS.push({
-      x: (i * 397) % WORLD_W,
-      y: (i * 251) % WORLD_H,
-      r: (i % 3 === 0) ? 1.8 : 1.0,
-      a: 0.25 + ((i * 17) % 60) / 100
-    });
-  }
-
-  const ASSET_PATHS = {
-    map: './assets/map_space_platform.jpg',
-    crystal_node: './assets/crystal_node.jpg',
-    gas_vent: './assets/gas_vent.jpg',
-    player_command: './assets/player_command.jpg',
-    player_factory: './assets/player_factory.jpg',
-    player_hangar: './assets/player_hangar.jpg',
-    player_refinery: './assets/player_refinery.jpg',
-    player_turret: './assets/player_turret.jpg',
-    player_tank: './assets/player_tank.jpg',
-    player_artillery: './assets/player_artillery.jpg',
-    player_harvester: './assets/player_harvester.jpg',
-    player_fighter: './assets/player_fighter.jpg',
-    player_bomber: './assets/player_bomber.jpg',
-    player_zeppelin: './assets/player_zeppelin.jpg',
-    enemy_command: './assets/enemy_command.jpg',
-    enemy_factory: './assets/enemy_factory.jpg',
-    enemy_turret: './assets/enemy_turret.jpg',
-    enemy_tank: './assets/enemy_tank.jpg',
-    enemy_fighter: './assets/enemy_fighter.jpg',
-    enemy_zeppelin: './assets/enemy_zeppelin.jpg'
-  };
-
-  const sprites = {};
-  for (const [key, src] of Object.entries(ASSET_PATHS)) {
-    const img = new Image();
-    img.loaded = false;
-    img.onload = function () { img.loaded = true; };
-    img.onerror = function () {
-      if (!img.dataset.retried) {
-        img.dataset.retried = '1';
-        img.src = src.replace('./assets/', 'assets/');
-      }
-    };
-    img.src = src;
-    sprites[key] = img;
-  }
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
@@ -123,11 +137,11 @@
 
   function addBuilding(faction, type, x, y) {
     const specs = {
-      command:  { hp: 1700, radius: 56, range: 230, dmg: 24, cd: 1.0,  sprite: faction + '_command',  label: 'القيادة',        weapon: 'bullets' },
-      factory:  { hp: 980,  radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_factory',  label: 'مصنع المركبات',  weapon: 'none' },
-      hangar:   { hp: 920,  radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_hangar',   label: 'الحظيرة الجوية', weapon: 'none' },
-      refinery: { hp: 860,  radius: 46, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_refinery', label: 'مصفاة الغاز',    weapon: 'none' },
-      turret:   { hp: 680,  radius: 34, range: 300, dmg: 30, cd: 0.65, sprite: faction + '_turret',   label: 'برج صواريخ',     weapon: 'missile' }
+      command:  { hp: 2400, radius: 58, range: 240, dmg: 22, cd: 1.05, sprite: faction + '_command',  label: 'القيادة',        weapon: 'bullets' },
+      factory:  { hp: 1250, radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_factory',  label: 'مصنع المركبات',  weapon: 'none' },
+      hangar:   { hp: 1150, radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_hangar',   label: 'الحظيرة الجوية', weapon: 'none' },
+      refinery: { hp: 1050, radius: 46, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_refinery', label: 'مصفاة الغاز',    weapon: 'none' },
+      turret:   { hp: 920,  radius: 34, range: 310, dmg: 28, cd: 0.72, sprite: faction + '_turret',   label: 'برج صواريخ',     weapon: 'missile' }
     };
     const s = specs[type] || specs.turret;
     state.buildings.push({
@@ -141,12 +155,12 @@
 
   function addUnit(faction, type, x, y) {
     const specs = {
-      harvester: { hp: 280, speed: 98,  range: 0,   dmg: 0,  cd: 1.0,  radius: 22, air: false, sprite: faction + '_harvester', label: 'حاصد موارد',        weapon: 'none' },
-      tank:      { hp: 480, speed: 108, range: 220, dmg: 28, cd: 0.75, radius: 26, air: false, sprite: faction + '_tank',      label: 'دبابة قتالية',      weapon: 'bullets' },
-      artillery: { hp: 340, speed: 76,  range: 370, dmg: 56, cd: 1.65, radius: 26, air: false, sprite: faction + '_artillery', label: 'قاذفة صواريخ',      weapon: 'missile' },
-      fighter:   { hp: 300, speed: 170, range: 245, dmg: 24, cd: 0.5,  radius: 24, air: true,  sprite: faction + '_fighter',   label: 'مقاتلة جوية',       weapon: 'bullets' },
-      bomber:    { hp: 450, speed: 122, range: 235, dmg: 64, cd: 1.4,  radius: 28, air: true,  sprite: faction + '_bomber',    label: 'قاذفة صواريخ جوية', weapon: 'missile' },
-      zeppelin:  { hp: 960, speed: 72,  range: 250, dmg: 78, cd: 1.7,  radius: 36, air: true,  sprite: faction + '_zeppelin',  label: 'منطاد قاذف قنابل',  weapon: 'bomb_drop' }
+      harvester: { hp: 360, speed: 102, range: 0,   dmg: 0,  cd: 1.0,  radius: 22, air: false, sprite: faction + '_harvester', label: 'حاصد موارد',        weapon: 'none' },
+      tank:      { hp: 580, speed: 112, range: 225, dmg: 30, cd: 0.75, radius: 26, air: false, sprite: faction + '_tank',      label: 'دبابة قتالية',      weapon: 'bullets' },
+      artillery: { hp: 410, speed: 80,  range: 375, dmg: 54, cd: 1.65, radius: 26, air: false, sprite: faction + '_artillery', label: 'قاذفة صواريخ',      weapon: 'missile' },
+      fighter:   { hp: 340, speed: 175, range: 245, dmg: 24, cd: 0.55, radius: 24, air: true,  sprite: faction + '_fighter',   label: 'مقاتلة جوية',       weapon: 'bullets' },
+      bomber:    { hp: 480, speed: 125, range: 235, dmg: 58, cd: 1.45, radius: 28, air: true,  sprite: faction + '_bomber',    label: 'قاذفة صواريخ جوية', weapon: 'missile' },
+      zeppelin:  { hp: 780, speed: 68,  range: 240, dmg: 44, cd: 2.1,  radius: 36, air: true,  sprite: faction + '_zeppelin',  label: 'منطاد قاذف قنابل',  weapon: 'bomb_drop' }
     };
     const s = specs[type] || specs.tank;
     state.units.push({
@@ -162,18 +176,18 @@
 
   function initResources() {
     state.crystalNodes = [
-      { id: uid(), x: 260,  y: 470,  amount: 2200 },
-      { id: uid(), x: 320,  y: 530,  amount: 2200 },
-      { id: uid(), x: 1160, y: 680,  amount: 3000 },
-      { id: uid(), x: 1240, y: 740,  amount: 3000 },
-      { id: uid(), x: 2080, y: 920,  amount: 2200 },
-      { id: uid(), x: 2140, y: 990,  amount: 2200 }
+      { id: uid(), x: 260,  y: 470,  amount: 2600 },
+      { id: uid(), x: 320,  y: 530,  amount: 2600 },
+      { id: uid(), x: 1160, y: 680,  amount: 3400 },
+      { id: uid(), x: 1240, y: 740,  amount: 3400 },
+      { id: uid(), x: 2080, y: 920,  amount: 2600 },
+      { id: uid(), x: 2140, y: 990,  amount: 2600 }
     ];
 
     state.gasVents = [
-      { id: uid(), x: 540,  y: 500, gasLeft: 2400, hasRefinery: false, owner: null },
-      { id: uid(), x: 1200, y: 560, gasLeft: 3200, hasRefinery: false, owner: null },
-      { id: uid(), x: 1840, y: 900, gasLeft: 2400, hasRefinery: false, owner: null }
+      { id: uid(), x: 540,  y: 500, gasLeft: 2800, hasRefinery: false, owner: null },
+      { id: uid(), x: 1200, y: 560, gasLeft: 3600, hasRefinery: false, owner: null },
+      { id: uid(), x: 1840, y: 900, gasLeft: 2800, hasRefinery: false, owner: null }
     ];
   }
 
@@ -186,8 +200,8 @@
   }
 
   function initMatch() {
-    state.crystals = 500;
-    state.gas = 120;
+    state.crystals = 650;
+    state.gas = 180;
     state.units = [];
     state.buildings = [];
     state.projectiles = [];
@@ -195,18 +209,25 @@
     state.tracers = [];
     state.explosions = [];
     state.selectedIds = [];
+    state.enemySpawnTimer = -12;
+    state.enemyWaveTimer = 0;
+    state.resourceTimer = 0;
     state.gameOver = null;
 
     initResources();
 
+    // Player starting base & army
     addBuilding('player', 'command', 420, 340);
     addBuilding('player', 'factory', 620, 290);
+    addBuilding('player', 'hangar', 310, 230);
+    addBuilding('player', 'turret', 580, 460);
     addUnit('player', 'harvester', 450, 460);
     addUnit('player', 'harvester', 500, 480);
     addUnit('player', 'tank', 640, 430);
     addUnit('player', 'tank', 700, 460);
     addUnit('player', 'fighter', 580, 380);
 
+    // Enemy starting base & balanced patrol
     addBuilding('enemy', 'command', 1940, 1020);
     addBuilding('enemy', 'factory', 1760, 1080);
     addBuilding('enemy', 'refinery', 1840, 900);
@@ -214,9 +235,8 @@
     const enemyVent = state.gasVents.find(function (v) { return Math.hypot(v.x - 1840, v.y - 900) < 60; });
     if (enemyVent) { enemyVent.hasRefinery = true; enemyVent.owner = 'enemy'; }
 
-    addUnit('enemy', 'tank', 1620, 1040);
-    addUnit('enemy', 'tank', 1680, 1120);
-    addUnit('enemy', 'fighter', 1740, 950);
+    addUnit('enemy', 'tank', 1760, 1000);
+    addUnit('enemy', 'fighter', 1820, 960);
 
     centerOnPlayerBase();
   }
@@ -428,6 +448,7 @@
     state.time += dt;
     if (state.gameOver) return;
 
+    // Resource gathering every 2s
     state.resourceTimer += dt;
     if (state.resourceTimer >= 2.0) {
       state.resourceTimer = 0;
@@ -437,10 +458,10 @@
         let minedCrystal = 0;
         for (const node of state.crystalNodes) {
           if (node.amount > 0) {
-            const take = Math.min(node.amount, harvesters * 7);
+            const take = Math.min(node.amount, harvesters * 10);
             node.amount -= take;
             minedCrystal += take;
-            if (minedCrystal >= harvesters * 14) break;
+            if (minedCrystal >= harvesters * 20) break;
           }
         }
         state.crystals += minedCrystal;
@@ -448,27 +469,36 @@
 
       for (const vent of state.gasVents) {
         if (vent.hasRefinery && vent.owner === 'player' && vent.gasLeft > 0) {
-          const takeGas = Math.min(vent.gasLeft, 14);
+          const takeGas = Math.min(vent.gasLeft, 18);
           vent.gasLeft -= takeGas;
           state.gas += takeGas;
         }
       }
     }
 
-    state.enemyTimer += dt;
+    // Controlled enemy production (capped at 6 active enemy units so player can build & counter)
     const enemyCmd = state.buildings.find(function (b) { return b.faction === 'enemy'; });
-    if (enemyCmd && state.enemyTimer >= 8.0) {
-      state.enemyTimer = 0;
-      const pool = ['tank', 'tank', 'fighter', 'zeppelin'];
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      const sp = getSpawnPoint('enemy', pick === 'fighter' || pick === 'zeppelin');
-      addUnit('enemy', pick, sp.x, sp.y);
+    const activeEnemies = state.units.filter(function (u) { return u.faction === 'enemy'; });
 
-      const pTarget = state.units.find(function (u) { return u.faction === 'player'; }) || state.buildings.find(function (b) { return b.faction === 'player'; });
-      if (pTarget) {
-        for (const eu of state.units.filter(function (u) { return u.faction === 'enemy'; })) {
-          eu.tx = pTarget.x + (Math.random() - 0.5) * 100;
-          eu.ty = pTarget.y + (Math.random() - 0.5) * 100;
+    if (enemyCmd) {
+      state.enemySpawnTimer += dt;
+      if (state.enemySpawnTimer >= 16.0 && activeEnemies.length < 6) {
+        state.enemySpawnTimer = 0;
+        const pool = ['tank', 'fighter', 'zeppelin'];
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const sp = getSpawnPoint('enemy', pick === 'fighter' || pick === 'zeppelin');
+        addUnit('enemy', pick, sp.x, sp.y);
+      }
+
+      state.enemyWaveTimer += dt;
+      if (state.enemyWaveTimer >= 24.0 && activeEnemies.length >= 2) {
+        state.enemyWaveTimer = 0;
+        const pTarget = state.units.find(function (u) { return u.faction === 'player'; }) || state.buildings.find(function (b) { return b.faction === 'player'; });
+        if (pTarget) {
+          for (const eu of activeEnemies) {
+            eu.tx = pTarget.x + (Math.random() - 0.5) * 110;
+            eu.ty = pTarget.y + (Math.random() - 0.5) * 110;
+          }
         }
       }
     }
@@ -586,10 +616,6 @@
     if (gEl) gEl.textContent = String(Math.floor(state.gas));
   }
 
-  // =========================================================
-  // PROCEDURAL HIGH-DETAIL VECTOR GRAPHICS (FALLBACK ENGINE)
-  // =========================================================
-
   function getPalette(faction) {
     if (faction === 'player') {
       return {
@@ -614,7 +640,6 @@
   }
 
   function drawProceduralMap() {
-    // Deep space platform base
     const grad = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
     grad.addColorStop(0, '#070e1c');
     grad.addColorStop(0.5, '#0f172a');
@@ -622,7 +647,6 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-    // Subtle starfield
     for (const s of STARS) {
       ctx.fillStyle = 'rgba(200, 230, 255, ' + s.a + ')';
       ctx.beginPath();
@@ -630,7 +654,6 @@
       ctx.fill();
     }
 
-    // Metallic space deck plating grid
     ctx.strokeStyle = 'rgba(100, 140, 185, 0.08)';
     ctx.lineWidth = 1;
     const tile = 100;
@@ -641,7 +664,6 @@
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
     }
 
-    // Center tactical lane markings
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.07)';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -649,31 +671,25 @@
     ctx.lineTo(1540, 1015);
     ctx.stroke();
 
-    // High ground armored plateaus
     for (let idx = 0; idx < HIGH_GROUNDS.length; idx++) {
       const hg = HIGH_GROUNDS[idx];
       const isP = idx === 0;
-      // Drop shadow
       ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
       ctx.fillRect(hg.x + 10, hg.y + 12, hg.w, hg.h);
 
-      // Plateau surface
       ctx.fillStyle = isP ? '#132238' : '#26151c';
       ctx.fillRect(hg.x, hg.y, hg.w, hg.h);
 
-      // Inner plating lines
       ctx.strokeStyle = isP ? 'rgba(56, 189, 248, 0.14)' : 'rgba(251, 146, 60, 0.14)';
       ctx.lineWidth = 1;
       for (let gx = hg.x + 60; gx < hg.x + hg.w; gx += 60) {
         ctx.beginPath(); ctx.moveTo(gx, hg.y); ctx.lineTo(gx, hg.y + hg.h); ctx.stroke();
       }
 
-      // Metallic bevel border
       ctx.strokeStyle = isP ? 'rgba(56, 189, 248, 0.45)' : 'rgba(251, 146, 60, 0.45)';
       ctx.lineWidth = 3;
       ctx.strokeRect(hg.x, hg.y, hg.w, hg.h);
 
-      // Corner hazard brackets
       ctx.fillStyle = isP ? '#38bdf8' : '#fb923c';
       const csz = 12;
       ctx.fillRect(hg.x, hg.y, csz, 3); ctx.fillRect(hg.x, hg.y, 3, csz);
@@ -682,7 +698,6 @@
       ctx.fillRect(hg.x + hg.w - csz, hg.y + hg.h - 3, csz, 3); ctx.fillRect(hg.x + hg.w - 3, hg.y + hg.h - csz, 3, csz);
     }
 
-    // Ramps with industrial chevrons
     for (const r of RAMPS) {
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -702,21 +717,19 @@
   function drawCrystalNode(x, y) {
     const img = sprites.crystal_node;
     if (img && img.loaded) {
-      ctx.drawImage(img, x - 32, y - 32, 64, 64);
+      ctx.drawImage(img, x - 34, y - 34, 68, 68);
       return;
     }
     const pulse = 0.85 + Math.sin(state.time * 3 + x) * 0.15;
     ctx.save();
     ctx.translate(x, y);
 
-    // Ground glow
     const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 32);
     g.addColorStop(0, 'rgba(34, 211, 238, ' + (0.45 * pulse) + ')');
     g.addColorStop(1, 'rgba(34, 211, 238, 0)');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
 
-    // Cluster of sharp crystal shards
     const shards = [
       { ang: -0.45, len: 24, w: 9, col: '#06b6d4' },
       { ang: 0.4,   len: 22, w: 8, col: '#0891b2' },
@@ -747,13 +760,12 @@
   function drawGasVent(x, y) {
     const img = sprites.gas_vent;
     if (img && img.loaded) {
-      ctx.drawImage(img, x - 37, y - 37, 74, 74);
+      ctx.drawImage(img, x - 38, y - 38, 76, 76);
       return;
     }
     ctx.save();
     ctx.translate(x, y);
 
-    // Outer rocky crater
     ctx.fillStyle = '#1e293b';
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 2;
@@ -762,7 +774,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Glowing green core
     const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
     g.addColorStop(0, '#4ade80');
     g.addColorStop(0.55, 'rgba(34, 197, 94, 0.6)');
@@ -770,7 +781,6 @@
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.ellipse(0, 0, 22, 15, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Animated rising gas puffs
     for (let i = 0; i < 3; i++) {
       const t = (state.time * 0.9 + i * 0.33) % 1;
       const py = -4 - t * 26;
@@ -785,7 +795,7 @@
 
   function drawBuildingVector(b) {
     const img = sprites[b.spriteKey];
-    const sz = b.type === 'command' ? 132 : 104;
+    const sz = b.type === 'command' ? 140 : 112;
     if (img && img.loaded) {
       ctx.drawImage(img, b.x - sz / 2, b.y - sz / 2, sz, sz);
       return;
@@ -795,14 +805,12 @@
     ctx.save();
     ctx.translate(b.x, b.y);
 
-    // Ground shadow
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath();
     ctx.ellipse(4, 8, b.radius * 0.95, b.radius * 0.72, 0, 0, Math.PI * 2);
     ctx.fill();
 
     if (b.type === 'command') {
-      // Octagonal armored fortress
       ctx.fillStyle = p.metal;
       ctx.strokeStyle = p.light;
       ctx.lineWidth = 2.5;
@@ -815,21 +823,18 @@
       }
       ctx.closePath(); ctx.fill(); ctx.stroke();
 
-      // Inner armored deck
       ctx.fillStyle = p.dark;
       ctx.fillRect(-26, -24, 52, 48);
       ctx.strokeStyle = p.main;
       ctx.lineWidth = 2;
       ctx.strokeRect(-26, -24, 52, 48);
 
-      // Glowing energy core
       const pulse = 0.7 + Math.sin(state.time * 4) * 0.3;
       ctx.fillStyle = p.glow;
       ctx.globalAlpha = pulse;
       ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
 
-      // Rotating radar dish
       ctx.save();
       ctx.rotate(state.time * 1.4);
       ctx.strokeStyle = '#e2e8f0';
@@ -838,14 +843,12 @@
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(18, 0); ctx.stroke();
       ctx.restore();
     } else if (b.type === 'factory') {
-      // Heavy industrial vehicle bay
       ctx.fillStyle = p.metal;
       ctx.strokeStyle = p.light;
       ctx.lineWidth = 2;
       ctx.fillRect(-38, -30, 76, 60);
       ctx.strokeRect(-38, -30, 76, 60);
 
-      // Roof ribs
       ctx.fillStyle = p.dark;
       ctx.fillRect(-32, -24, 42, 48);
       ctx.fillStyle = p.main;
@@ -853,21 +856,18 @@
         ctx.fillRect(-28, y, 34, 6);
       }
 
-      // Assembly bay exit ramp
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(14, -18, 22, 36);
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 2;
       ctx.strokeRect(14, -18, 22, 36);
     } else if (b.type === 'hangar') {
-      // Airfield landing pad
       ctx.fillStyle = '#1e293b';
       ctx.strokeStyle = p.light;
       ctx.lineWidth = 2;
       ctx.fillRect(-40, -32, 80, 64);
       ctx.strokeRect(-40, -32, 80, 64);
 
-      // Runway circle & H marking
       ctx.strokeStyle = p.glow;
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(-6, 0, 20, 0, Math.PI * 2); ctx.stroke();
@@ -876,20 +876,17 @@
       ctx.fillRect(-2, -10, 4, 20);
       ctx.fillRect(-14, -2, 16, 4);
 
-      // Control tower on right
       ctx.fillStyle = p.main;
       ctx.fillRect(20, -24, 14, 48);
       ctx.fillStyle = '#fef08a';
       ctx.beginPath(); ctx.arc(27, -14, 3, 0, Math.PI * 2); ctx.fill();
     } else if (b.type === 'refinery') {
-      // Gas extractor rig
       ctx.fillStyle = p.metal;
       ctx.strokeStyle = '#4ade80';
       ctx.lineWidth = 2;
       ctx.fillRect(-34, -26, 68, 52);
       ctx.strokeRect(-34, -26, 68, 52);
 
-      // Twin gas storage cylinders
       ctx.fillStyle = '#15803d';
       ctx.beginPath(); ctx.arc(-14, 0, 13, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(14, 0, 13, 0, Math.PI * 2); ctx.fill();
@@ -898,11 +895,9 @@
       ctx.beginPath(); ctx.arc(-14, 0, 13, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(14, 0, 13, 0, Math.PI * 2); ctx.stroke();
 
-      // Connecting pipe
       ctx.fillStyle = p.light;
       ctx.fillRect(-14, -4, 28, 8);
     } else {
-      // Missile Turret
       ctx.fillStyle = p.metal;
       ctx.strokeStyle = p.light;
       ctx.lineWidth = 2;
@@ -911,7 +906,6 @@
       ctx.rotate(b.angle || 0);
       ctx.fillStyle = p.main;
       ctx.fillRect(-10, -14, 20, 28);
-      // Twin missile pods
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(4, -12, 18, 7);
       ctx.fillRect(4, 5, 18, 7);
@@ -925,7 +919,7 @@
 
   function drawUnitVector(u) {
     const img = sprites[u.spriteKey];
-    const sz = u.type === 'zeppelin' ? 98 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 76 : 64);
+    const sz = u.type === 'zeppelin' ? 104 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 82 : 68);
     if (img && img.loaded) {
       ctx.drawImage(img, u.x - sz / 2, u.y - sz / 2, sz, sz);
       return;
@@ -935,7 +929,6 @@
     ctx.save();
     ctx.translate(u.x, u.y);
 
-    // Shadow (offset further for air units)
     ctx.fillStyle = u.air ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.45)';
     ctx.beginPath();
     ctx.ellipse(u.air ? 12 : 3, u.air ? 22 : 5, u.radius * 0.85, u.radius * 0.55, 0, 0, Math.PI * 2);
@@ -944,33 +937,27 @@
     ctx.rotate(u.angle || 0);
 
     if (u.type === 'tank') {
-      // Tracks
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(-20, -16, 40, 7);
       ctx.fillRect(-20, 9, 40, 7);
-      // Hull
       ctx.fillStyle = p.dark;
       ctx.strokeStyle = p.light;
       ctx.lineWidth = 1.8;
       ctx.fillRect(-17, -11, 34, 22);
       ctx.strokeRect(-17, -11, 34, 22);
-      // Turret & Cannon
       ctx.fillStyle = p.main;
       ctx.beginPath(); ctx.arc(-2, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(4, -2.5, 22, 5);
     } else if (u.type === 'artillery') {
-      // Heavy tracks
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(-22, -16, 44, 7);
       ctx.fillRect(-22, 9, 44, 7);
-      // Chassis
       ctx.fillStyle = p.metal;
       ctx.strokeStyle = p.light;
       ctx.lineWidth = 1.8;
       ctx.fillRect(-19, -11, 38, 22);
       ctx.strokeRect(-19, -11, 38, 22);
-      // Rocket launcher rack
       ctx.fillStyle = p.main;
       ctx.fillRect(-12, -10, 22, 20);
       ctx.fillStyle = '#facc15';
@@ -978,7 +965,6 @@
       ctx.fillRect(8, -2, 12, 4);
       ctx.fillRect(8, 4, 12, 4);
     } else if (u.type === 'harvester') {
-      // Industrial mining truck
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(-16, -14, 32, 28);
       ctx.fillStyle = '#d97706';
@@ -986,17 +972,14 @@
       ctx.lineWidth = 1.8;
       ctx.fillRect(-14, -10, 24, 20);
       ctx.strokeRect(-14, -10, 24, 20);
-      // Front mining drills
       ctx.fillStyle = '#94a3b8';
       ctx.beginPath();
       ctx.moveTo(10, -8); ctx.lineTo(21, -4); ctx.lineTo(10, 0);
       ctx.moveTo(10, 0); ctx.lineTo(21, 4); ctx.lineTo(10, 8);
       ctx.fill();
-      // Crystal cargo glow
       ctx.fillStyle = '#22d3ee';
       ctx.fillRect(-10, -6, 12, 12);
     } else if (u.type === 'fighter') {
-      // Swept-wing jet
       ctx.fillStyle = p.main;
       ctx.strokeStyle = p.glow;
       ctx.lineWidth = 1.8;
@@ -1011,14 +994,11 @@
       ctx.lineTo(-10, 20);
       ctx.closePath();
       ctx.fill(); ctx.stroke();
-      // Cockpit
       ctx.fillStyle = '#fef08a';
       ctx.beginPath(); ctx.ellipse(5, 0, 6, 2.5, 0, 0, Math.PI * 2); ctx.fill();
-      // Engine thruster
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath(); ctx.arc(-16, 0, 3.5, 0, Math.PI * 2); ctx.fill();
     } else if (u.type === 'bomber') {
-      // Heavy twin-wing stealth bomber
       ctx.fillStyle = p.dark;
       ctx.strokeStyle = p.light;
       ctx.lineWidth = 2;
@@ -1038,22 +1018,18 @@
       ctx.fillStyle = p.glow;
       ctx.beginPath(); ctx.ellipse(8, 0, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
     } else if (u.type === 'zeppelin') {
-      // Massive armored war blimp
       ctx.fillStyle = p.main;
       ctx.strokeStyle = p.glow;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.ellipse(0, 0, 34, 18, 0, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
-      // Armor ribs
       ctx.strokeStyle = p.dark;
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-12, -16); ctx.lineTo(-12, 16); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(8, -17); ctx.lineTo(8, 17); ctx.stroke();
-      // Tail fins
       ctx.fillStyle = p.dark;
       ctx.fillRect(-38, -14, 10, 28);
-      // Nose emblem
       ctx.fillStyle = '#fbbf24';
       ctx.beginPath(); ctx.arc(24, 0, 5, 0, Math.PI * 2); ctx.fill();
     }
@@ -1093,40 +1069,36 @@
       drawProceduralMap();
     }
 
-    // Gas vents
     for (const vent of state.gasVents) {
       drawGasVent(vent.x, vent.y);
       ctx.fillStyle = '#86efac';
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🟢 ' + vent.gasLeft, vent.x, vent.y + 38);
+      ctx.fillText('🟢 ' + vent.gasLeft, vent.x, vent.y + 42);
     }
 
-    // Crystal nodes
     for (const node of state.crystalNodes) {
       if (node.amount <= 0) continue;
       drawCrystalNode(node.x, node.y);
       ctx.fillStyle = '#67e8f9';
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('💎 ' + node.amount, node.x, node.y + 32);
+      ctx.fillText('💎 ' + node.amount, node.x, node.y + 38);
     }
 
-    // Buildings
     for (const b of state.buildings) {
-      const sz = b.type === 'command' ? 132 : 104;
+      const sz = b.type === 'command' ? 140 : 112;
       drawBuildingVector(b);
       drawHpBar(b.x, b.y - sz * 0.44, 68, b.hp, b.maxHp, b.faction);
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
       ctx.font = 'bold 10px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(b.label, b.x, b.y + sz * 0.48);
     }
 
-    // Ground units first, then Air units on top
     const orderedUnits = state.units.slice().sort(function (a, b) { return (a.air ? 1 : 0) - (b.air ? 1 : 0); });
     for (const u of orderedUnits) {
-      const sz = u.type === 'zeppelin' ? 98 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 76 : 64);
+      const sz = u.type === 'zeppelin' ? 104 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 82 : 68);
       if (state.selectedIds.includes(u.id)) {
         ctx.strokeStyle = '#38e8ff';
         ctx.lineWidth = 2.5;
@@ -1138,7 +1110,6 @@
       drawHpBar(u.x, u.y - sz * 0.42, 44, u.hp, u.maxHp, u.faction);
     }
 
-    // Falling bombs from Zeppelins
     for (const bm of state.bombs) {
       ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
       ctx.lineWidth = 2;
@@ -1152,7 +1123,6 @@
       ctx.fill();
     }
 
-    // Bullet tracers
     for (const tr of state.tracers) {
       ctx.strokeStyle = tr.color;
       ctx.lineWidth = 2.5;
@@ -1162,7 +1132,6 @@
       ctx.stroke();
     }
 
-    // Missiles
     for (const p of state.projectiles) {
       ctx.save();
       ctx.translate(p.x, p.y);
@@ -1174,7 +1143,6 @@
       ctx.restore();
     }
 
-    // Explosions
     for (const ex of state.explosions) {
       const alpha = Math.max(0, ex.life / (ex.maxLife || 0.45));
       ctx.save();
