@@ -47,9 +47,17 @@
     'enemy_turret',
     'enemy_tank',
     'enemy_fighter',
-    'enemy_zeppelin'
+    'enemy_zeppelin',
+    'enemy_refinery',
+    'enemy_hangar',
+    'enemy_artillery',
+    'enemy_harvester',
+    'enemy_bomber'
   ];
 
+  const FIRST_ATTACK = 180; // seconds before the first enemy wave
+  // which way each sprite faces in its picture (L = left, R = right)
+  const FACING = { player_artillery: 'R', enemy_tank: 'R', enemy_artillery: 'R' };
   const sprites = {};
   const EXTS = ['png', 'webp', 'jpg'];
 
@@ -96,7 +104,7 @@
     bombs: [],
     tracers: [],
     explosions: [],
-    enemySpawnTimer: -12, // Grace period at match start so player can build & prepare
+    enemySpawnTimer: -90, // Grace period: enemy starts producing after ~1.5 min
     enemyWaveTimer: 0,
     resourceTimer: 0,
     time: 0,
@@ -209,7 +217,9 @@
     state.tracers = [];
     state.explosions = [];
     state.selectedIds = [];
-    state.enemySpawnTimer = -12;
+    state.enemySpawnTimer = -90;
+    state.time = 0;
+    state.warned = false;
     state.enemyWaveTimer = 0;
     state.resourceTimer = 0;
     state.gameOver = null;
@@ -476,6 +486,7 @@
       }
     }
 
+    if (!state.warned && state.time >= FIRST_ATTACK - 20) { state.warned = true; showBanner('⚠ العدو يستعد للهجوم!'); }
     // Controlled enemy production (capped at 6 active enemy units so player can build & counter)
     const enemyCmd = state.buildings.find(function (b) { return b.faction === 'enemy'; });
     const activeEnemies = state.units.filter(function (u) { return u.faction === 'enemy'; });
@@ -491,7 +502,7 @@
       }
 
       state.enemyWaveTimer += dt;
-      if (state.enemyWaveTimer >= 24.0 && activeEnemies.length >= 2) {
+      if (state.time >= FIRST_ATTACK && state.enemyWaveTimer >= 35.0 && activeEnemies.length >= 2) {
         state.enemyWaveTimer = 0;
         const pTarget = state.units.find(function (u) { return u.faction === 'player'; }) || state.buildings.find(function (b) { return b.faction === 'player'; });
         if (pTarget) {
@@ -797,7 +808,9 @@
     const img = sprites[b.spriteKey];
     const sz = b.type === 'command' ? 140 : 112;
     if (img && img.loaded) {
-      ctx.drawImage(img, b.x - sz / 2, b.y - sz / 2, sz, sz);
+      const k = sz / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height);
+      const w = (img.naturalWidth || img.width) * k * 1.1, h = (img.naturalHeight || img.height) * k * 1.1;
+      ctx.drawImage(img, b.x - w / 2, b.y - h / 2, w, h);
       return;
     }
 
@@ -921,7 +934,16 @@
     const img = sprites[u.spriteKey];
     const sz = u.type === 'zeppelin' ? 104 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 82 : 68);
     if (img && img.loaded) {
-      ctx.drawImage(img, u.x - sz / 2, u.y - sz / 2, sz, sz);
+      const k = sz / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height);
+      const w = (img.naturalWidth || img.width) * k * 1.15, h = (img.naturalHeight || img.height) * k * 1.15;
+      const wantRight = Math.cos(u.angle || 0) > 0.05 ? true : (Math.cos(u.angle || 0) < -0.05 ? false : !!u._right);
+      u._right = wantRight;
+      const facesRight = FACING[u.spriteKey] === 'R';
+      ctx.save();
+      ctx.translate(u.x, u.y);
+      if (wantRight !== facesRight) ctx.scale(-1, 1);
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.restore();
       return;
     }
 
@@ -1177,5 +1199,6 @@
   }
 
   initMatch();
+  setTimeout(function () { showBanner('أول هجوم للعدو بعد 3 دقائق — ابنِ قاعدتك!'); }, 800);
   requestAnimationFrame(loop);
 })();
