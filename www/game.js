@@ -82,6 +82,8 @@
     }
     return null;
   }
+  function consoleH() { return window.innerHeight > window.innerWidth ? Math.round(Math.max(230, Math.min(320, window.innerHeight * 0.31))) : Math.round(Math.max(130, Math.min(190, window.innerHeight * 0.3))); }
+  function viewH() { return window.innerHeight - consoleH(); }
   const FIRST_ATTACK = 180; // seconds before the first enemy wave
   // which way each sprite faces in its picture (L = left, R = right)
   const FACING = { player_artillery: 'R', enemy_tank: 'R', enemy_artillery: 'R' };
@@ -235,7 +237,7 @@
     const cmd = state.buildings.find(function (b) { return b.faction === 'player' && b.type === 'command'; });
     if (cmd) {
       state.camX = Math.max(0, Math.min(WORLD_W - window.innerWidth, cmd.x - window.innerWidth * 0.4));
-      state.camY = Math.max(0, Math.min(WORLD_H - window.innerHeight, cmd.y - window.innerHeight * 0.45));
+      state.camY = Math.max(0, Math.min(WORLD_H - viewH(), cmd.y - window.innerHeight * 0.45));
     }
   }
 
@@ -353,19 +355,84 @@
     }
   }
 
-  function renderActionBar() {
-    const bar = document.getElementById('actionBar');
-    if (!bar) return;
-    bar.innerHTML = '';
-    for (const act of ACTIONS) {
-      const btn = document.createElement('button');
-      btn.className = 'card-btn';
-      btn.innerHTML = '<div class="card-title">' + act.label + '</div><div class="card-cost">💎 ' + act.costC + ' | 🟢 ' + act.costG + '</div>';
-      btn.onclick = function () { executeAction(act); };
-      bar.appendChild(btn);
-    }
+  // ===================== StarCraft-style console =====================
+  state.selBld = null; state.boxMode = false; state.box = null;
+  const PRODUCE = { command: ['harvester'], factory: ['tank', 'artillery'], hangar: ['fighter', 'bomber', 'zeppelin'] };
+  const actByType = function (t) { return ACTIONS.find(function (a) { return a.type === t; }); };
+  function imgSrc(key) { const im = sprites[key]; return im && im.loaded ? im.src : ''; }
+  function cmdButton(html, cls, fn) { const b = document.createElement('button'); b.className = 'cb ' + (cls || ''); b.innerHTML = html; b.onclick = function (e) { e.stopPropagation(); fn(); }; return b; }
+  function actBtn(act) {
+    const key = act.kind === 'build_refinery' ? 'player_refinery' : 'player_' + act.type;
+    const poor = state.crystals < act.costC || state.gas < act.costG;
+    return cmdButton((imgSrc(key) ? '<img src="' + imgSrc(key) + '">' : '') + '<div>' + act.label + '</div><div class="c">💎' + act.costC + ' 🟢' + act.costG + '</div>',
+      (poor ? 'lock ' : '') + (state.placing === act ? 'on' : ''), function () { executeAction(act); renderConsole(true); });
   }
-  renderActionBar();
+  let lastSig = '';
+  function renderConsole(force) {
+    const card = document.getElementById('cmdCard'), grid = document.getElementById('selGrid'), title = document.getElementById('selTitle');
+    if (!card) return;
+    document.documentElement.style.setProperty('--ch', consoleH() + 'px');
+    const sel = state.units.filter(function (u) { return state.selectedIds.includes(u.id); });
+    if (state.selBld && (state.selBld.hp <= 0 || !state.buildings.includes(state.selBld))) state.selBld = null;
+    const sig = sel.map(function (u) { return u.id + ':' + Math.round(u.hp / u.maxHp * 10); }).join(',') + '|' + (state.selBld ? state.selBld.id + ':' + Math.round(state.selBld.hp / state.selBld.maxHp * 10) + ':' + Math.round((state.selBld.build || 0) * 20) : '') + '|' + Math.floor(state.crystals / 10) + ':' + Math.floor(state.gas / 10) + '|' + (state.placing ? state.placing.label : '') + '|' + state.boxMode;
+    if (!force && sig === lastSig) return; lastSig = sig;
+    card.innerHTML = ''; grid.innerHTML = ''; grid.style.display = '';
+    const old = document.getElementById('selBig'); if (old) old.remove();
+    if (sel.length) {
+      title.textContent = sel.length === 1 ? sel[0].label : ('تم تحديد ' + sel.length + ' وحدة');
+      for (const u of sel.slice(0, 18)) {
+        const d = document.createElement('div'); d.className = 'sic';
+        d.innerHTML = (imgSrc(u.spriteKey) ? '<img src="' + imgSrc(u.spriteKey) + '">' : '') + '<div class="hb"><i style="width:' + Math.round(u.hp / u.maxHp * 100) + '%"></i></div>';
+        d.onclick = function (e) { e.stopPropagation(); state.selectedIds = [u.id]; renderConsole(true); };
+        grid.appendChild(d);
+      }
+      card.appendChild(cmdButton('⚔<div>هجوم</div>', 'atk', function () { const t = state.buildings.find(function (b) { return b.faction === 'enemy'; }); if (!t) return; sel.forEach(function (u, k) { u.tx = t.x + (k % 5 - 2) * 40; u.ty = t.y + (Math.floor(k / 5) - 1) * 40; }); showBanner('هجوم!'); }));
+      card.appendChild(cmdButton('✋<div>توقف</div>', '', function () { sel.forEach(function (u) { u.tx = u.x; u.ty = u.y; }); }));
+      card.appendChild(cmdButton('🏠<div>رجوع للقاعدة</div>', '', function () { const c = state.buildings.find(function (b) { return b.faction === 'player' && b.type === 'command'; }); if (!c) return; sel.forEach(function (u, k) { u.tx = c.x + 120 + (k % 4) * 45; u.ty = c.y + 90 + Math.floor(k / 4) * 40; }); }));
+      card.appendChild(cmdButton('✖<div>إلغاء التحديد</div>', '', function () { state.selectedIds = []; renderConsole(true); }));
+      return;
+    }
+    if (state.selBld) {
+      const b = state.selBld; grid.style.display = 'none';
+      title.textContent = b.label + (b.buildT > 0 ? ' — جاري البناء ' + Math.round(b.build * 100) + '%' : '');
+      const big = document.createElement('div'); big.id = 'selBig';
+      big.innerHTML = (imgSrc(b.spriteKey) ? '<img src="' + imgSrc(b.spriteKey) + '">' : '') + '<div class="info">❤ ' + Math.round(b.hp) + ' / ' + b.maxHp + (b.range ? '<br>🎯 مدى ' + b.range : '') + '</div>';
+      document.getElementById('selPanel').appendChild(big);
+      const list = b.buildT > 0 ? [] : (PRODUCE[b.type] || []);
+      list.forEach(function (t) { const a = actByType(t); if (a) card.appendChild(actBtn(a)); });
+      if (b.type === 'command') ACTIONS.filter(function (a) { return a.kind !== 'unit'; }).forEach(function (a) { card.appendChild(actBtn(a)); });
+      card.appendChild(cmdButton('✖<div>إلغاء</div>', '', function () { state.selBld = null; renderConsole(true); }));
+      return;
+    }
+    title.textContent = state.placing ? ('📍 ' + state.placing.label + ' — المس مكان البناء') : 'القائمة الرئيسية — اختر مبنى أو وحدة';
+    ACTIONS.filter(function (a) { return a.kind !== 'unit'; }).forEach(function (a) { card.appendChild(actBtn(a)); });
+    card.appendChild(actBtn(actByType('harvester')));
+    if (state.placing) card.appendChild(cmdButton('✖<div>إلغاء البناء</div>', 'atk', function () { state.placing = null; renderConsole(true); }));
+  }
+  // minimap
+  const miniCv = document.getElementById('miniCv'), mctx = miniCv ? miniCv.getContext('2d') : null;
+  function drawMini() {
+    if (!mctx) return;
+    const W = miniCv.width, H = miniCv.height, k = Math.min(W / WORLD_W, H / WORLD_H), ox = (W - WORLD_W * k) / 2, oy = (H - WORLD_H * k) / 2;
+    mctx.fillStyle = '#02060c'; mctx.fillRect(0, 0, W, H);
+    if (sprites.map && sprites.map.loaded) mctx.drawImage(sprites.map, ox, oy, WORLD_W * k, WORLD_H * k);
+    mctx.fillStyle = 'rgba(2,8,16,.25)'; mctx.fillRect(0, 0, W, H);
+    for (const n of state.crystalNodes) { if (n.amount > 0) { mctx.fillStyle = '#67e8f9'; mctx.fillRect(ox + n.x * k - 2, oy + n.y * k - 2, 4, 4); } }
+    for (const b of state.buildings) { mctx.fillStyle = b.faction === 'player' ? '#29e6ff' : '#ff5a2a'; mctx.fillRect(ox + b.x * k - 4, oy + b.y * k - 4, 8, 8); }
+    for (const u of state.units) { mctx.fillStyle = u.faction === 'player' ? '#7cf3ff' : '#ffab7a'; mctx.fillRect(ox + u.x * k - 1.5, oy + u.y * k - 1.5, 3, 3); }
+    mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.strokeRect(ox + state.camX * k, oy + state.camY * k, window.innerWidth * k, viewH() * k);
+    miniCv._k = k; miniCv._ox = ox; miniCv._oy = oy;
+  }
+  if (miniCv) {
+    const go = function (e) { const r = miniCv.getBoundingClientRect(); const sx = (e.clientX - r.left) * miniCv.width / r.width, sy = (e.clientY - r.top) * miniCv.height / r.height; const wx = (sx - miniCv._ox) / miniCv._k, wy = (sy - miniCv._oy) / miniCv._k;
+      state.camX = Math.max(0, Math.min(WORLD_W - window.innerWidth, wx - window.innerWidth / 2)); state.camY = Math.max(0, Math.min(WORLD_H - viewH(), wy - viewH() / 2)); };
+    miniCv.addEventListener('pointerdown', function (e) { e.stopPropagation(); miniCv._drag = true; go(e); });
+    miniCv.addEventListener('pointermove', function (e) { if (miniCv._drag) go(e); });
+    window.addEventListener('pointerup', function () { miniCv._drag = false; });
+  }
+  const btnBox = document.getElementById('btnBox');
+  if (btnBox) btnBox.onclick = function () { state.boxMode = !state.boxMode; btnBox.style.borderColor = state.boxMode ? '#3dff7a' : ''; btnBox.style.color = state.boxMode ? '#3dff7a' : ''; showBanner(state.boxMode ? 'اسحب صباعك حوالين الوحدات لتحديدها' : 'وضع التحريك'); };
+  renderConsole(true);
 
   const btnBase = document.getElementById('btnBase');
   if (btnBase) btnBase.onclick = centerOnPlayerBase;
@@ -397,6 +464,7 @@
   canvas.addEventListener('pointerdown', function (e) {
     if (state.gameOver) { initMatch(); return; }
     state.dragging = true;
+    if (state.boxMode) state.box = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
     state.dragStartX = e.clientX;
     state.dragStartY = e.clientY;
     state.movedDuringTouch = false;
@@ -407,8 +475,9 @@
     const dx = e.clientX - state.dragStartX;
     const dy = e.clientY - state.dragStartY;
     if (Math.hypot(dx, dy) > 8) state.movedDuringTouch = true;
+    if (state.box) { state.box.x1 = e.clientX; state.box.y1 = e.clientY; return; }
     state.camX = Math.max(0, Math.min(WORLD_W - window.innerWidth, state.camX - dx));
-    state.camY = Math.max(0, Math.min(WORLD_H - window.innerHeight, state.camY - dy));
+    state.camY = Math.max(0, Math.min(WORLD_H - viewH(), state.camY - dy));
     state.dragStartX = e.clientX;
     state.dragStartY = e.clientY;
   });
@@ -416,6 +485,16 @@
   canvas.addEventListener('pointerup', function (e) {
     if (!state.dragging) return;
     state.dragging = false;
+    if (state.box) {
+      const bx = state.box; state.box = null;
+      if (state.movedDuringTouch) {
+        const x0 = Math.min(bx.x0, bx.x1) + state.camX, x1 = Math.max(bx.x0, bx.x1) + state.camX, y0 = Math.min(bx.y0, bx.y1) + state.camY, y1 = Math.max(bx.y0, bx.y1) + state.camY;
+        state.selectedIds = state.units.filter(function (u) { return u.faction === 'player' && u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1; }).map(function (u) { return u.id; });
+        state.selBld = null; renderConsole(true);
+        if (state.selectedIds.length) showBanner('تم تحديد ' + state.selectedIds.length + ' وحدة');
+        return;
+      }
+    }
     if (state.movedDuringTouch) return;
 
     const wx = e.clientX + state.camX;
@@ -437,6 +516,7 @@
         addBuilding('player', act.type, wx, wy);
       }
       state.placing = null;
+      renderConsole(true);
       showBanner('جاري بناء ' + act.label + '...');
       return;
     }
@@ -444,7 +524,11 @@
     const clickedUnit = state.units.find(function (u) {
       return u.faction === 'player' && Math.hypot(u.x - wx, u.y - wy) <= u.radius + 14;
     });
+    const clickedBld = !clickedUnit && state.selectedIds.length === 0 && state.buildings.find(function (b) { return b.faction === 'player' && Math.hypot(b.x - wx, b.y - wy) <= b.radius + 20; });
+    if (clickedBld) { state.selBld = clickedBld; renderConsole(true); return; }
+    if (!clickedUnit && state.selectedIds.length === 0 && state.selBld) { state.selBld = null; renderConsole(true); }
     if (clickedUnit) {
+      state.selBld = null;
       state.selectedIds = [clickedUnit.id];
       showBanner('تم تحديد: ' + clickedUnit.label);
       return;
@@ -1196,6 +1280,7 @@
         ctx.fillText('🔧 ' + Math.round(b.build * 100) + '%', b.x, b.y + 30);
         continue;
       }
+      if (state.selBld === b) { ctx.save(); ctx.strokeStyle = '#3dff7a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(b.x, b.y + sz * 0.22, sz * 0.5, sz * 0.22, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
       drawBuildingVector(b);
       drawHpBar(b.x, b.y - sz * 0.44, 68, b.hp, b.maxHp, b.faction);
       ctx.fillStyle = 'rgba(255,255,255,0.88)';
@@ -1208,10 +1293,10 @@
     for (const u of orderedUnits) {
       const sz = u.type === 'zeppelin' ? 104 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 82 : 68);
       if (state.selectedIds.includes(u.id)) {
-        ctx.strokeStyle = '#38e8ff';
+        ctx.strokeStyle = '#3dff7a';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.ellipse(u.x, u.y + 4, sz * 0.38, sz * 0.26, 0, 0, Math.PI * 2);
+        ctx.ellipse(u.x, u.y + sz * 0.22, sz * 0.4, sz * 0.18, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
       drawUnitVector(u);
@@ -1281,6 +1366,10 @@
     lastTime = now;
     update(dt);
     render();
+    if (state.box) { ctx.save(); ctx.strokeStyle = '#3dff7a'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.fillStyle = 'rgba(61,255,122,.10)';
+      const bx = state.box; ctx.fillRect(Math.min(bx.x0, bx.x1), Math.min(bx.y0, bx.y1), Math.abs(bx.x1 - bx.x0), Math.abs(bx.y1 - bx.y0)); ctx.strokeRect(Math.min(bx.x0, bx.x1), Math.min(bx.y0, bx.y1), Math.abs(bx.x1 - bx.x0), Math.abs(bx.y1 - bx.y0)); ctx.restore(); }
+    renderConsole(false);
+    drawMini();
     requestAnimationFrame(loop);
   }
 
