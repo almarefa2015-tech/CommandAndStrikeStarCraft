@@ -53,7 +53,17 @@
     'enemy_hangar',
     'enemy_artillery',
     'enemy_harvester',
-    'enemy_bomber'
+    'enemy_bomber',
+    'org_command', 'orgE_command',
+    'org_factory', 'orgE_factory',
+    'org_hangar', 'orgE_hangar',
+    'org_refinery', 'orgE_refinery',
+    'org_turret', 'orgE_turret',
+    'org_harvester', 'orgE_harvester',
+    'org_raptor', 'orgE_raptor',
+    'org_armored', 'orgE_armored',
+    'org_siege', 'orgE_siege',
+    'org_flyer', 'orgE_flyer',
   ];
 
   // walkable platform mask (60x35 cells of 40px) traced from the map picture
@@ -84,9 +94,19 @@
   }
   function consoleH() { return window.innerHeight > window.innerWidth ? Math.round(Math.max(230, Math.min(320, window.innerHeight * 0.31))) : Math.round(Math.max(130, Math.min(190, window.innerHeight * 0.3))); }
   function viewH() { return window.innerHeight - consoleH(); }
+  // ===== two races: humans (machines) and organics (creatures) =====
+  const RACE = { player: 'human', enemy: 'organic' };
+  const ORG_SPRITE = { command: 'command', factory: 'factory', hangar: 'hangar', refinery: 'refinery', turret: 'turret', harvester: 'harvester', tank: 'raptor', armored: 'armored', artillery: 'siege', fighter: 'flyer' };
+  const ORG_LABEL = { command: 'العش', factory: 'بركة التفريخ', hangar: 'برج الحضنة', refinery: 'المستخرج', turret: 'الدفاع الشائك',
+    harvester: 'عامل جمع', tank: 'وحش الهجوم', armored: 'المدرّع الثقيل', artillery: 'مخلوق الحصار', fighter: 'المقاتل الجوي' };
+  function spriteFor(faction, type) {
+    if (RACE[faction] === 'organic') return (faction === 'player' ? 'org_' : 'orgE_') + (ORG_SPRITE[type] || 'raptor');
+    return faction + '_' + type;
+  }
+  function labelFor(faction, type, def) { return RACE[faction] === 'organic' ? (ORG_LABEL[type] || def) : def; }
   const FIRST_ATTACK = 180; // seconds before the first enemy wave
   // which way each sprite faces in its picture (L = left, R = right)
-  const FACING = { player_artillery: 'R', enemy_tank: 'R', enemy_artillery: 'R' };
+  const FACING = { player_artillery: 'R', enemy_tank: 'R', enemy_artillery: 'R', org_raptor: 'R', org_harvester: 'R', org_flyer: 'R', orgE_armored: 'R', orgE_flyer: 'R' };
   const sprites = {};
   const EXTS = ['png', 'webp', 'jpg'];
 
@@ -189,6 +209,7 @@
       spriteKey: s.sprite, label: s.label, weapon: s.weapon,
       build: 0, buildT: 0
     });
+    { const nb0 = state.buildings[state.buildings.length - 1]; nb0.spriteKey = spriteFor(faction, type); nb0.label = labelFor(faction, type, nb0.label); }
     const nb = state.buildings[state.buildings.length - 1];
     if (state.time > 0.5 && BUILD_TIME[type]) { nb.buildT = BUILD_TIME[type]; nb.build = 0; nb.hp = Math.round(nb.maxHp * 0.1); }
     return nb;
@@ -201,6 +222,7 @@
       artillery: { hp: 410, speed: 80,  range: 375, dmg: 54, cd: 1.65, radius: 26, air: false, sprite: faction + '_artillery', label: 'قاذفة صواريخ',      weapon: 'missile' },
       fighter:   { hp: 340, speed: 175, range: 245, dmg: 24, cd: 0.55, radius: 24, air: true,  sprite: faction + '_fighter',   label: 'مقاتلة جوية',       weapon: 'bullets' },
       bomber:    { hp: 480, speed: 125, range: 235, dmg: 58, cd: 1.45, radius: 28, air: true,  sprite: faction + '_bomber',    label: 'قاذفة صواريخ جوية', weapon: 'missile' },
+      armored:   { hp: 950, speed: 78,  range: 150, dmg: 46, cd: 1.15, radius: 30, air: false, sprite: faction + '_armored',   label: 'مدرّع ثقيل',        weapon: 'bullets' },
       zeppelin:  { hp: 780, speed: 68,  range: 240, dmg: 44, cd: 2.1,  radius: 36, air: true,  sprite: faction + '_zeppelin',  label: 'منطاد قاذف قنابل',  weapon: 'bomb_drop' }
     };
     const s = specs[type] || specs.tank;
@@ -213,6 +235,7 @@
       radius: s.radius, air: s.air,
       spriteKey: s.sprite, label: s.label, weapon: s.weapon
     });
+    { const nu = state.units[state.units.length - 1]; nu.spriteKey = spriteFor(faction, type); nu.label = labelFor(faction, type, nu.label); }
   }
 
   function initResources() {
@@ -283,6 +306,22 @@
     { label: 'قاذفة صواريخ جوية',  costC: 240, costG: 80,  kind: 'unit',  type: 'bomber' },
     { label: 'منطاد قاذف قنابل',   costC: 340, costG: 140, kind: 'unit',  type: 'zeppelin' }
   ];
+  const ACTIONS_HUMAN = ACTIONS.slice();
+  const ACTIONS_ORG = [
+    { label: 'المستخرج على فتحة غاز', costC: 120, costG: 0,  kind: 'build_refinery' },
+    { label: 'الدفاع الشائك',  costC: 110, costG: 30,  kind: 'build', type: 'turret' },
+    { label: 'بركة التفريخ',   costC: 180, costG: 60,  kind: 'build', type: 'factory' },
+    { label: 'برج الحضنة',     costC: 220, costG: 90,  kind: 'build', type: 'hangar' },
+    { label: 'عامل جمع',       costC: 75,  costG: 15,  kind: 'unit',  type: 'harvester' },
+    { label: 'وحش الهجوم',     costC: 120, costG: 30,  kind: 'unit',  type: 'tank' },
+    { label: 'المدرّع الثقيل',  costC: 220, costG: 70,  kind: 'unit',  type: 'armored' },
+    { label: 'مخلوق الحصار',   costC: 200, costG: 70,  kind: 'unit',  type: 'artillery' },
+    { label: 'المقاتل الجوي',   costC: 160, costG: 50,  kind: 'unit',  type: 'fighter' }
+  ];
+  function setRace(r) {
+    RACE.player = r; RACE.enemy = r === 'human' ? 'organic' : 'human';
+    ACTIONS.length = 0; (r === 'human' ? ACTIONS_HUMAN : ACTIONS_ORG).forEach(function (a) { ACTIONS.push(a); });
+  }
 
   function getSpawnPoint(faction, preferAir) {
     const hub = state.buildings.find(function (b) {
@@ -357,12 +396,14 @@
 
   // ===================== StarCraft-style console =====================
   state.selBld = null; state.boxMode = false; state.box = null;
-  const PRODUCE = { command: ['harvester'], factory: ['tank', 'artillery'], hangar: ['fighter', 'bomber', 'zeppelin'] };
+  const PRODUCE_H = { command: ['harvester'], factory: ['tank', 'artillery'], hangar: ['fighter', 'bomber', 'zeppelin'] };
+  const PRODUCE_O = { command: ['harvester'], factory: ['tank', 'armored', 'artillery'], hangar: ['fighter'] };
+  const PRODUCE = new Proxy({}, { get: function (o, k) { return (RACE.player === 'organic' ? PRODUCE_O : PRODUCE_H)[k]; } });
   const actByType = function (t) { return ACTIONS.find(function (a) { return a.type === t; }); };
   function imgSrc(key) { const im = sprites[key]; return im && im.loaded ? im.src : ''; }
   function cmdButton(html, cls, fn) { const b = document.createElement('button'); b.className = 'cb ' + (cls || ''); b.innerHTML = html; b.onclick = function (e) { e.stopPropagation(); fn(); }; return b; }
   function actBtn(act) {
-    const key = act.kind === 'build_refinery' ? 'player_refinery' : 'player_' + act.type;
+    const key = spriteFor('player', act.kind === 'build_refinery' ? 'refinery' : act.type);
     const poor = state.crystals < act.costC || state.gas < act.costG;
     return cmdButton((imgSrc(key) ? '<img src="' + imgSrc(key) + '">' : '') + '<div>' + act.label + '</div><div class="c">💎' + act.costC + ' 🟢' + act.costG + '</div>',
       (poor ? 'lock ' : '') + (state.placing === act ? 'on' : ''), function () { executeAction(act); renderConsole(true); });
@@ -584,6 +625,7 @@
   }
 
   function update(dt) {
+    if (state.paused) return;
     state.time += dt;
     if (state.gameOver) return;
 
@@ -644,8 +686,9 @@
         state.enemySpawnTimer = 0;
         const eReady = state.buildings.filter(function (b) { return b.faction === 'enemy' && !b.buildT; });
         const pool = [];
-        if (eReady.some(function (b) { return b.type === 'factory'; })) pool.push('tank', 'tank', 'artillery');
-        if (eReady.some(function (b) { return b.type === 'hangar'; })) pool.push('fighter', 'zeppelin', 'bomber');
+        const eOrg = RACE.enemy === 'organic';
+        if (eReady.some(function (b) { return b.type === 'factory'; })) { if (eOrg) pool.push('tank', 'tank', 'armored', 'artillery'); else pool.push('tank', 'tank', 'artillery'); }
+        if (eReady.some(function (b) { return b.type === 'hangar'; })) { if (eOrg) pool.push('fighter', 'fighter'); else pool.push('fighter', 'zeppelin', 'bomber'); }
         if (pool.length) {
           const pick = pool[Math.floor(Math.random() * pool.length)];
           const sp = getSpawnPoint('enemy', pick === 'fighter' || pick === 'zeppelin' || pick === 'bomber');
@@ -1373,7 +1416,22 @@
     requestAnimationFrame(loop);
   }
 
+  function pickRace(r) {
+    setRace(r); initMatch(); renderConsole(true);
+    const ov = document.getElementById('raceOv'); if (ov) ov.remove();
+    state.paused = false;
+    setTimeout(function () { showBanner('أول هجوم للعدو بعد 3 دقائق — ابنِ قاعدتك!'); }, 600);
+  }
+  (function raceMenu() {
+    const ov = document.createElement('div'); ov.id = 'raceOv';
+    ov.innerHTML = '<div class="rbox"><h2>اختر جيشك</h2><div class="rrow">' +
+      '<button data-r="human"><img src="assets/player_command.png"><b>البشر</b><span>دبابات • مدفعية • طائرات</span></button>' +
+      '<button data-r="organic"><img src="assets/org_command.png"><b>العضويون</b><span>وحوش • مخلوقات حصار • مقاتلات حية</span></button>' +
+      '</div><p>العدو سيقاتل بالجيش الآخر</p></div>';
+    document.body.appendChild(ov);
+    ov.querySelectorAll('button').forEach(function (b) { b.onclick = function () { pickRace(b.dataset.r); }; });
+  })();
+  state.paused = true;
   initMatch();
-  setTimeout(function () { showBanner('أول هجوم للعدو بعد 3 دقائق — ابنِ قاعدتك!'); }, 800);
   requestAnimationFrame(loop);
 })();
