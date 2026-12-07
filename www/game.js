@@ -74,9 +74,10 @@
   function onPlatform(x, y) { const cx = Math.floor(x / MC), cy = Math.floor(y / MC); if (cx < 0 || cy < 0 || cx >= MW || cy >= MH) return false; return MASK.charCodeAt(cy * MW + cx) === 49; }
   function areaOnPlatform(x, y, r) { return onPlatform(x, y) && onPlatform(x - r, y) && onPlatform(x + r, y) && onPlatform(x, y - r * 0.6) && onPlatform(x, y + r * 0.6); }
   const BUILD_TIME = { refinery: 8, turret: 7, factory: 12, hangar: 14, command: 20, lab_ground: 13, lab_air: 15 };
-  const UPG = { player: { ground: 0, air: 0 }, enemy: { ground: 0, air: 0 } };
+  const UPG = { player: { ground: { dmg: 0, arm: 0 }, air: { dmg: 0, arm: 0 } }, enemy: { ground: { dmg: 0, arm: 0 }, air: { dmg: 0, arm: 0 } } };
   const UPG_MAX = 3;
-  function upMul(f, air) { return 1 + 0.15 * UPG[f][air ? 'air' : 'ground']; }
+  function upMul(f, air) { return 1 + 0.15 * UPG[f][air ? 'air' : 'ground'].dmg; }
+  function armMul(f, air) { return 1 + 0.10 * UPG[f][air ? 'air' : 'ground'].arm; }
   const BUILD_RANGE = 380; // how far from your own buildings you may place a new one
   function canPlace(faction, type, x, y) {
     const r = type === 'turret' ? 34 : 50;
@@ -243,7 +244,7 @@
       radius: s.radius, air: s.air,
       spriteKey: s.sprite, label: s.label, weapon: s.weapon
     });
-    { const nu = state.units[state.units.length - 1]; const hm = 1 + 0.10 * UPG[faction][nu.air ? 'air' : 'ground']; nu.maxHp = Math.round(nu.maxHp * hm); nu.hp = nu.maxHp; }
+    { const nu = state.units[state.units.length - 1]; const hm = armMul(faction, nu.air); nu.maxHp = Math.round(nu.maxHp * hm); nu.hp = nu.maxHp; }
     { const nu = state.units[state.units.length - 1]; nu.spriteKey = spriteFor(faction, type); nu.label = labelFor(faction, type, nu.label); }
   }
 
@@ -298,7 +299,7 @@
     addBuilding('enemy', 'command', 1850 * S, 720 * S);
     addUnit('enemy', 'harvester', 1800 * S, 800 * S);
     state.placing = null;
-    UPG.player.ground = UPG.player.air = UPG.enemy.ground = UPG.enemy.air = 0; state._eLabs = false;
+    for (const f of ['player', 'enemy']) for (const k of ['ground', 'air']) { UPG[f][k].dmg = 0; UPG[f][k].arm = 0; } state._eLabs = false; closeUpg();
     state.enemyPlan = [[20, 'refinery'], [45, 'factory'], [75, 'turret'], [110, 'hangar'], [150, 'turret'], [200, 'turret'], [260, 'factory']];
 
     centerOnPlayerBase();
@@ -421,6 +422,48 @@
     return cmdButton((imgSrc(key) ? '<img src="' + imgSrc(key) + '">' : '') + '<div>' + act.label + '</div><div class="c">💎' + act.costC + ' 🟢' + act.costG + '</div>',
       (poor ? 'lock ' : '') + (state.placing === act ? 'on' : ''), function () { executeAction(act); renderConsole(true); });
   }
+  const UINFO = { marine: [13, 230], tank: [30, 580], artillery: [54, 410], fighter: [24, 340], bomber: [58, 480], zeppelin: [44, 780] };
+  const UNAME = { marine: 'جندي مشاة', tank: 'دبابة قتالية', artillery: 'قاذفة صواريخ', fighter: 'مقاتلة جوية', bomber: 'قاذفة جوية', zeppelin: 'منطاد قاذف' };
+  var upgCat = null; window.__scUpg = function (k) { openUpg(k); };
+  function closeUpg() { const o = document.getElementById('upgOv'); if (o) o.style.display = 'none'; if (upgCat) { upgCat = null; state.paused = false; } }
+  function openUpg(k) { upgCat = k; state.paused = true; drawUpg(); }
+  function buyUpg(k, track) {
+    const P = UPG.player[k], lv = P[track]; if (lv >= UPG_MAX) return;
+    const cC = 150 * (lv + 1), cG = 100 * (lv + 1);
+    if (state.crystals < cC || state.gas < cG) { showBanner('الجواهر أو الغاز غير كافيين'); return; }
+    state.crystals -= cC; state.gas -= cG; P[track]++;
+    if (track === 'arm') state.units.forEach(function (u) { if (u.faction === 'player' && !!u.air === (k === 'air')) { const r = (1 + 0.10 * P.arm) / (1 + 0.10 * (P.arm - 1)); u.maxHp = Math.round(u.maxHp * r); u.hp = Math.min(u.maxHp, u.hp * r); } });
+    try { if (typeof sfx === 'function') sfx('upgrade'); } catch (e) {}
+    drawUpg(); renderConsole(true);
+  }
+  function drawUpg() {
+    let o = document.getElementById('upgOv');
+    if (!o) { o = document.createElement('div'); o.id = 'upgOv'; document.body.appendChild(o); o.addEventListener('click', function (e) { if (e.target === o) closeUpg(); }); }
+    const k = upgCat, P = UPG.player[k], air = k === 'air';
+    const list = air ? ['fighter', 'bomber', 'zeppelin'] : ['marine', 'tank', 'artillery'];
+    const dM = 1 + 0.15 * P.dmg, hM = 1 + 0.10 * P.arm, dN = 1 + 0.15 * Math.min(UPG_MAX, P.dmg + 1), hN = 1 + 0.10 * Math.min(UPG_MAX, P.arm + 1);
+    let units = '';
+    list.forEach(function (t) {
+      const src = imgSrc('player_' + t), inf = UINFO[t];
+      units += '<div class="uu"><div class="ui">' + (src ? '<img src="' + src + '">' : '') + '</div><b>' + UNAME[t] + '</b>' +
+        '<div class="st">⚔ ' + Math.round(inf[0] * dM) + (P.dmg < UPG_MAX ? ' <i>→ ' + Math.round(inf[0] * dN) + '</i>' : '') + '</div>' +
+        '<div class="st">🛡 ' + Math.round(inf[1] * hM) + (P.arm < UPG_MAX ? ' <i>→ ' + Math.round(inf[1] * hN) + '</i>' : '') + '</div></div>';
+    });
+    function card(track, icon, name, desc) {
+      const lv = P[track], max = lv >= UPG_MAX, cC = 150 * (lv + 1), cG = 100 * (lv + 1), poor = state.crystals < cC || state.gas < cG;
+      let pips = ''; for (let i = 0; i < UPG_MAX; i++) pips += '<span class="' + (i < lv ? 'on' : '') + '"></span>';
+      return '<button class="uc ' + (max ? 'max' : poor ? 'poor' : '') + '" data-t="' + track + '"><div class="ic">' + icon + '</div><div class="nm">' + name + '</div><div class="pp">' + pips + '</div><div class="ds">' + desc + '</div>' +
+        '<div class="co">' + (max ? '⭐ أقصى مستوى' : 'المستوى ' + (lv + 1) + ' — 💎' + cC + ' 🟢' + cG) + '</div></button>';
+    }
+    o.innerHTML = '<div class="ubox"><button class="ux">✕</button><h2>' + (air ? '✈ ترقية القوات الجوية' : '🛡 ترقية القوات البرية') + '</h2>' +
+      '<div class="res">💎 ' + Math.floor(state.crystals) + '   🟢 ' + Math.floor(state.gas) + '</div>' +
+      '<div class="urow">' + units + '</div><div class="crow">' +
+      card('dmg', '⚔', air ? 'صواريخ جو-جو' : 'أسلحة الوحدات', '+15% ضرر لكل مستوى') +
+      card('arm', '🛡', air ? 'تدريع الهياكل' : 'دروع الوحدات', '+10% دروع لكل مستوى') + '</div></div>';
+    o.style.display = 'flex';
+    o.querySelector('.ux').onclick = function (e) { e.stopPropagation(); closeUpg(); };
+    o.querySelectorAll('.uc').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); buyUpg(k, b.dataset.t); }; });
+  }
   let lastSig = '';
   function renderConsole(force) {
     const card = document.getElementById('cmdCard'), grid = document.getElementById('selGrid'), title = document.getElementById('selTitle');
@@ -455,15 +498,9 @@
       const list = b.buildT > 0 ? [] : (PRODUCE[b.type] || []);
       list.forEach(function (t) { const a = actByType(t); if (a) card.appendChild(actBtn(a)); });
       if (!b.buildT && (b.type === 'lab_ground' || b.type === 'lab_air')) {
-        const k = b.type === 'lab_air' ? 'air' : 'ground', lv = UPG.player[k];
-        title.textContent = b.label + ' — المستوى ' + lv + ' / ' + UPG_MAX;
-        if (lv >= UPG_MAX) card.appendChild(cmdButton('⭐<div>أقصى مستوى</div>', 'lock', function () {}));
-        else { const cC = 150 * (lv + 1), cG = 100 * (lv + 1);
-          card.appendChild(cmdButton('⬆<div>' + (k === 'air' ? 'ترقية الطيران' : 'ترقية القوات البرية') + ' ' + (lv + 1) + '</div><div class="c">💎' + cC + ' 🟢' + cG + '</div><div class="c">+15% ضرر +10% دروع</div>', (state.crystals < cC || state.gas < cG) ? 'lock' : '', function () {
-            if (state.crystals < cC || state.gas < cG) { showBanner('الجواهر أو الغاز غير كافيين'); return; }
-            state.crystals -= cC; state.gas -= cG; UPG.player[k]++;
-            state.units.forEach(function (u) { if (u.faction === 'player' && !!u.air === (k === 'air')) { const r = (1 + 0.10 * UPG.player[k]) / (1 + 0.10 * (UPG.player[k] - 1)); u.maxHp = Math.round(u.maxHp * r); u.hp = Math.min(u.maxHp, u.hp * r); } });
-            showBanner('✅ تمت ' + (k === 'air' ? 'ترقية الطيران' : 'ترقية القوات البرية') + ' للمستوى ' + UPG.player[k]); renderConsole(true); })); }
+        const k = b.type === 'lab_air' ? 'air' : 'ground', P = UPG.player[k];
+        title.textContent = b.label + ' — سلاح ' + P.dmg + '/' + UPG_MAX + ' • دروع ' + P.arm + '/' + UPG_MAX;
+        card.appendChild(cmdButton('🔬<div>شاشة الترقية</div>', 'on', function () { openUpg(k); }));
       }
       if (b.type === 'command') ACTIONS.filter(function (a) { return a.kind !== 'unit'; }).forEach(function (a) { card.appendChild(actBtn(a)); });
       card.appendChild(cmdButton('✖<div>إلغاء</div>', '', function () { state.selBld = null; renderConsole(true); }));
@@ -591,7 +628,7 @@
       return u.faction === 'player' && Math.hypot(u.x - wx, u.y - wy) <= u.radius + 14;
     });
     const clickedBld = !clickedUnit && state.selectedIds.length === 0 && state.buildings.find(function (b) { return b.faction === 'player' && Math.hypot(b.x - wx, b.y - wy) <= b.radius + 20; });
-    if (clickedBld) { state.selBld = clickedBld; renderConsole(true); return; }
+    if (clickedBld) { state.selBld = clickedBld; renderConsole(true); if (clickedBld.faction === 'player' && !clickedBld.buildT && (clickedBld.type === 'lab_ground' || clickedBld.type === 'lab_air')) openUpg(clickedBld.type === 'lab_air' ? 'air' : 'ground'); return; }
     if (!clickedUnit && state.selectedIds.length === 0 && state.selBld) { state.selBld = null; renderConsole(true); }
     if (clickedUnit) {
       state.selBld = null;
@@ -701,7 +738,7 @@
       }
     }
     if (RACE.enemy === 'human' && eCmdAI && !state._eLabs) { state._eLabs = true; state.enemyPlan.push([300, 'lab_ground'], [380, 'lab_air']); state.enemyPlan.sort(function (a, b) { return a[0] - b[0]; }); }
-    if (RACE.enemy === 'human' && state.time > 420) { for (const k of ['ground', 'air']) { const t = 'lab_' + k; const nt = 420 + 150 * UPG.enemy[k] + (k === 'air' ? 60 : 0); if (UPG.enemy[k] < UPG_MAX && state.time >= nt && state.buildings.some(function (b) { return b.faction === 'enemy' && b.type === t && !b.buildT; })) UPG.enemy[k]++; } }
+    if (RACE.enemy === 'human' && state.time > 420) { for (const k of ['ground', 'air']) { const t = 'lab_' + k; const E = UPG.enemy[k], n = E.dmg + E.arm; const nt = 420 + 110 * n + (k === 'air' ? 60 : 0); if (n < UPG_MAX * 2 && state.time >= nt && state.buildings.some(function (b) { return b.faction === 'enemy' && b.type === t && !b.buildT; })) { if (E.dmg <= E.arm) E.dmg++; else E.arm++; } } }
     if (!state.warned && state.time >= FIRST_ATTACK - 20) { state.warned = true; showBanner('⚠ العدو يستعد للهجوم!'); }
     // Controlled enemy production (capped at 6 active enemy units so player can build & counter)
     const enemyCmd = state.buildings.find(function (b) { return b.faction === 'enemy'; });
