@@ -1,6 +1,6 @@
 // ---- language: follows the phone language (Arabic or English) ----
 var LANG = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en';
-var I18N_EN = {"عرين التطور البري": "Ground Evolution Den", "برج التطور الجوي": "Air Evolution Spire", " أولاً": " first", " وحدة": " units", " — المس مكان البناء": " — tap where to build", " — جاري البناء ": " — building ", " — سلاح ": " — Weapons ", " • دروع ": " • Armor ", "+10% دروع لكل مستوى": "+10% armor per level", "+15% ضرر لكل مستوى": "+15% damage per level", "</div><p>العدو سيقاتل بالجيش الآخر</p></div>": "</div><p>The enemy will fight with the other army</p></div>", "<br>🎯 مدى ": "<br>🎯 Range ", "<button data-r=\"human\"><img src=\"assets/player_command.png\"><b>البشر</b><span>دبابات • مدفعية • طائرات</span></button>": "<button data-r=\"human\"><img src=\"assets/player_command.png\"><b>Humans</b><span>Tanks • Artillery • Aircraft</span></button>", "<button data-r=\"organic\"><img src=\"assets/org_command.png\"><b>العضويون</b><span>وحوش • مخلوقات حصار • مقاتلات حية</span></button>": "<button data-r=\"organic\"><img src=\"assets/org_command.png\"><b>Organics</b><span>Beasts • Siege creatures • Living fliers</span></button>", "<div class=\"rbox\"><h2>اختر جيشك</h2><div class=\"rrow\">": "<div class=\"rbox\"><h2>Choose your army</h2><div class=\"rrow\">", "أسلحة الوحدات": "Unit Weapons", "أول هجوم للعدو بعد 3 دقائق — ابنِ قاعدتك!": "First enemy attack in 3 minutes — build your base!", "ابنِ ": "Build ", "ابنِ حظيرة جوية أولاً": "Build an Air Hangar first", "ابنِ قريباً من مبانيك": "Build closer to your buildings", "ابنِ مصنع مركبات أولاً": "Build a Vehicle Factory first", "اسحب صباعك حوالين الوحدات لتحديدها": "Drag your finger around units to select them", "اكتمل بناء ": "Construction complete: ", "الجواهر أو الغاز غير كافيين": "Not enough crystals or gas", "الحظيرة الجوية": "Air Hangar", "الحظيرة الجوية لسه بتتبني": "The Air Hangar is still being built", "الحظيرة الجوية مبنية بالفعل": "Air Hangar already built", "الدفاع الشائك": "Spine Defense", "العش": "Hive", "القائمة الرئيسية — اختر مبنى أو وحدة": "Main menu — choose a building or unit", "القيادة": "Command Center", "المدرّع الثقيل": "Heavy Armored Beast", "المس فتحة غاز فاضية": "Tap an empty gas vent", "المس فتحة غاز قريبة من قاعدتك": "Tap a gas vent near your base", "المس مكاناً على المنصة قريباً من مبانيك": "Tap a spot on the platform near your buildings", "المستخرج": "Extractor", "المستخرج على فتحة غاز": "Extractor on gas vent", "المستوى ": "Level ", "المقاتل الجوي": "Sky Flyer", "المكان مشغول بالموارد": "That spot is taken by resources", "المكان مشغول بمبنى آخر": "That spot is taken by another building", "الوحدات الأرضية لا تمشي في الفضاء": "Ground units can't walk into space", "انتصار! تم تدمير قاعدة العدو — انقر لإعادة اللعب": "Victory! Enemy base destroyed — tap to play again", "انتظر حتى يكتمل بناء ": "Wait until construction finishes: ", "برج الحضنة": "Brood Spire", "برج صواريخ": "Missile Turret", "بركة التفريخ": "Spawning Pool", "تحرك هجومي شامل نحو العدو": "All-out attack on the enemy", "تدريع الهياكل": "Hull Plating", "تم بناء ": "Built: ", "تم تجهيز ": "Ready: ", "تم تحديد ": "Selected ", "تم تحديد: ": "Selected: ", "جاري بناء ": "Building ", "جندي مشاة": "Infantry", "حاصد موارد": "Harvester", "حظيرة جوية": "Air Hangar", "دبابة قتالية": "Battle Tank", "دروع الوحدات": "Unit Armor", "سقطت قاعدتك — انقر لإعادة المحاولة": "Your base has fallen — tap to try again", "صواريخ جو-جو": "Air-to-Air Missiles", "عامل جمع": "Drone", "فتحة الغاز بعيدة عن قاعدتك": "That gas vent is too far from your base", "قاذفة جوية": "Bomber", "قاذفة صواريخ": "Missile Launcher", "قاذفة صواريخ جوية": "Missile Bomber", "مخلوق الحصار": "Siege Creature", "مدرّع ثقيل": "Heavy Armor", "مركز الترقية البري": "Ground Upgrade Center", "مركز الترقية الجوي": "Air Upgrade Center", "مصفاة الغاز": "Gas Refinery", "مصفاة على فتحة غاز": "Refinery on gas vent", "مصنع المركبات": "Vehicle Factory", "مصنع المركبات مبني بالفعل": "Vehicle Factory already built", "مصنع مركبات": "Vehicle Factory", "مقاتلة جوية": "Fighter Jet", "منطاد قاذف": "Bomber Zeppelin", "منطاد قاذف قنابل": "Bomber Zeppelin", "هجوم!": "Attack!", "هذا المكان خارج المنصة": "That spot is off the platform", "وحش الهجوم": "Assault Beast", "وضع التحريك": "Move mode", "⚔<div>هجوم</div>": "⚔<div>Attack</div>", "⚠ العدو يستعد للهجوم!": "⚠ The enemy is preparing to attack!", "✈ ترقية القوات الجوية": "✈ Air Forces Upgrades", "✋<div>توقف</div>": "✋<div>Stop</div>", "✖<div>إلغاء البناء</div>": "✖<div>Cancel build</div>", "✖<div>إلغاء التحديد</div>": "✖<div>Deselect</div>", "✖<div>إلغاء</div>": "✖<div>Cancel</div>", "⭐ أقصى مستوى": "⭐ Max level", "🏠<div>رجوع للقاعدة</div>": "🏠<div>Back to base</div>", "🔬<div>شاشة الترقية</div>": "🔬<div>Upgrades</div>", "🛡 ترقية القوات البرية": "🛡 Ground Forces Upgrades", "الجيش": "Army", "قاعدتي": "My Base", "لا يوجد تحديد": "Nothing selected", "هجوم": "Attack", "⬚ تحديد": "⬚ Select"};
+var I18N_EN = {"مركز البلازما": "Plasma Nexus", "مصنع البلازما": "Plasma Forge", "مهبط النجوم": "Star Gate", "مكثّف البلازما": "Plasma Condenser", "برج الطاقة": "Energy Pylon", "معبد التطور البري": "Ground Ascension Temple", "برج البلورة الجوي": "Air Crystal Spire", "جامع البلورات": "Crystal Collector", "جنود البلازما": "Plasma Troopers", "دبابة حوّامة": "Hover Tank", "مدفع العنكبوت": "Spider Cannon", "مقاتلة البلازما": "Plasma Fighter", "البلازما": "Plasma", "دروع طاقة • دبابات حوّامة • عنكبوت مدفعي": "Energy shields • Hover tanks • Spider cannons", "العدو هيكون من الجيشين التانيين": "Your enemy will be one of the other two armies", "عرين التطور البري": "Ground Evolution Den", "برج التطور الجوي": "Air Evolution Spire", " أولاً": " first", " وحدة": " units", " — المس مكان البناء": " — tap where to build", " — جاري البناء ": " — building ", " — سلاح ": " — Weapons ", " • دروع ": " • Armor ", "+10% دروع لكل مستوى": "+10% armor per level", "+15% ضرر لكل مستوى": "+15% damage per level", "</div><p>العدو سيقاتل بالجيش الآخر</p></div>": "</div><p>The enemy will fight with the other army</p></div>", "<br>🎯 مدى ": "<br>🎯 Range ", "<button data-r=\"human\"><img src=\"assets/player_command.png\"><b>البشر</b><span>دبابات • مدفعية • طائرات</span></button>": "<button data-r=\"human\"><img src=\"assets/player_command.png\"><b>Humans</b><span>Tanks • Artillery • Aircraft</span></button>", "<button data-r=\"organic\"><img src=\"assets/org_command.png\"><b>العضويون</b><span>وحوش • مخلوقات حصار • مقاتلات حية</span></button>": "<button data-r=\"organic\"><img src=\"assets/org_command.png\"><b>Organics</b><span>Beasts • Siege creatures • Living fliers</span></button>", "<div class=\"rbox\"><h2>اختر جيشك</h2><div class=\"rrow\">": "<div class=\"rbox\"><h2>Choose your army</h2><div class=\"rrow\">", "أسلحة الوحدات": "Unit Weapons", "أول هجوم للعدو بعد 3 دقائق — ابنِ قاعدتك!": "First enemy attack in 3 minutes — build your base!", "ابنِ ": "Build ", "ابنِ حظيرة جوية أولاً": "Build an Air Hangar first", "ابنِ قريباً من مبانيك": "Build closer to your buildings", "ابنِ مصنع مركبات أولاً": "Build a Vehicle Factory first", "اسحب صباعك حوالين الوحدات لتحديدها": "Drag your finger around units to select them", "اكتمل بناء ": "Construction complete: ", "الجواهر أو الغاز غير كافيين": "Not enough crystals or gas", "الحظيرة الجوية": "Air Hangar", "الحظيرة الجوية لسه بتتبني": "The Air Hangar is still being built", "الحظيرة الجوية مبنية بالفعل": "Air Hangar already built", "الدفاع الشائك": "Spine Defense", "العش": "Hive", "القائمة الرئيسية — اختر مبنى أو وحدة": "Main menu — choose a building or unit", "القيادة": "Command Center", "المدرّع الثقيل": "Heavy Armored Beast", "المس فتحة غاز فاضية": "Tap an empty gas vent", "المس فتحة غاز قريبة من قاعدتك": "Tap a gas vent near your base", "المس مكاناً على المنصة قريباً من مبانيك": "Tap a spot on the platform near your buildings", "المستخرج": "Extractor", "المستخرج على فتحة غاز": "Extractor on gas vent", "المستوى ": "Level ", "المقاتل الجوي": "Sky Flyer", "المكان مشغول بالموارد": "That spot is taken by resources", "المكان مشغول بمبنى آخر": "That spot is taken by another building", "الوحدات الأرضية لا تمشي في الفضاء": "Ground units can't walk into space", "انتصار! تم تدمير قاعدة العدو — انقر لإعادة اللعب": "Victory! Enemy base destroyed — tap to play again", "انتظر حتى يكتمل بناء ": "Wait until construction finishes: ", "برج الحضنة": "Brood Spire", "برج صواريخ": "Missile Turret", "بركة التفريخ": "Spawning Pool", "تحرك هجومي شامل نحو العدو": "All-out attack on the enemy", "تدريع الهياكل": "Hull Plating", "تم بناء ": "Built: ", "تم تجهيز ": "Ready: ", "تم تحديد ": "Selected ", "تم تحديد: ": "Selected: ", "جاري بناء ": "Building ", "جندي مشاة": "Infantry", "حاصد موارد": "Harvester", "حظيرة جوية": "Air Hangar", "دبابة قتالية": "Battle Tank", "دروع الوحدات": "Unit Armor", "سقطت قاعدتك — انقر لإعادة المحاولة": "Your base has fallen — tap to try again", "صواريخ جو-جو": "Air-to-Air Missiles", "عامل جمع": "Drone", "فتحة الغاز بعيدة عن قاعدتك": "That gas vent is too far from your base", "قاذفة جوية": "Bomber", "قاذفة صواريخ": "Missile Launcher", "قاذفة صواريخ جوية": "Missile Bomber", "مخلوق الحصار": "Siege Creature", "مدرّع ثقيل": "Heavy Armor", "مركز الترقية البري": "Ground Upgrade Center", "مركز الترقية الجوي": "Air Upgrade Center", "مصفاة الغاز": "Gas Refinery", "مصفاة على فتحة غاز": "Refinery on gas vent", "مصنع المركبات": "Vehicle Factory", "مصنع المركبات مبني بالفعل": "Vehicle Factory already built", "مصنع مركبات": "Vehicle Factory", "مقاتلة جوية": "Fighter Jet", "منطاد قاذف": "Bomber Zeppelin", "منطاد قاذف قنابل": "Bomber Zeppelin", "هجوم!": "Attack!", "هذا المكان خارج المنصة": "That spot is off the platform", "وحش الهجوم": "Assault Beast", "وضع التحريك": "Move mode", "⚔<div>هجوم</div>": "⚔<div>Attack</div>", "⚠ العدو يستعد للهجوم!": "⚠ The enemy is preparing to attack!", "✈ ترقية القوات الجوية": "✈ Air Forces Upgrades", "✋<div>توقف</div>": "✋<div>Stop</div>", "✖<div>إلغاء البناء</div>": "✖<div>Cancel build</div>", "✖<div>إلغاء التحديد</div>": "✖<div>Deselect</div>", "✖<div>إلغاء</div>": "✖<div>Cancel</div>", "⭐ أقصى مستوى": "⭐ Max level", "🏠<div>رجوع للقاعدة</div>": "🏠<div>Back to base</div>", "🔬<div>شاشة الترقية</div>": "🔬<div>Upgrades</div>", "🛡 ترقية القوات البرية": "🛡 Ground Forces Upgrades", "الجيش": "Army", "قاعدتي": "My Base", "لا يوجد تحديد": "Nothing selected", "هجوم": "Attack", "⬚ تحديد": "⬚ Select"};
 function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s] : s); }
 (function () {
   var h = document.documentElement; h.lang = LANG; h.dir = LANG === 'ar' ? 'rtl' : 'ltr';
@@ -69,6 +69,7 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
     'player_marine', 'enemy_marine',
     'player_lab_ground', 'player_lab_air', 'enemy_lab_ground', 'enemy_lab_air',
     'org_lab_ground', 'org_lab_air', 'orgE_lab_ground', 'orgE_lab_air',
+    'pla_command','pla_factory','pla_hangar','pla_refinery','pla_turret','pla_lab_ground','pla_lab_air','pla_harvester','pla_marine','pla_tank','pla_artillery','pla_fighter','plaE_command','plaE_factory','plaE_hangar','plaE_refinery','plaE_turret','plaE_lab_ground','plaE_lab_air','plaE_harvester','plaE_marine','plaE_tank','plaE_artillery','plaE_fighter',
     'enemy_command',
     'enemy_factory',
     'enemy_turret',
@@ -130,10 +131,13 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
   const ORG_LABEL = { command: T('العش'), factory: T('بركة التفريخ'), hangar: T('برج الحضنة'), refinery: T('المستخرج'), turret: T('الدفاع الشائك'),
     harvester: T('عامل جمع'), tank: T('وحش الهجوم'), armored: T('المدرّع الثقيل'), artillery: T('مخلوق الحصار'), fighter: T('المقاتل الجوي'), lab_ground: T('عرين التطور البري'), lab_air: T('برج التطور الجوي') };
   function spriteFor(faction, type) {
+    if (RACE[faction] === 'plasma') return (faction === 'player' ? 'pla_' : 'plaE_') + type;
     if (RACE[faction] === 'organic') return (faction === 'player' ? 'org_' : 'orgE_') + (ORG_SPRITE[type] || 'raptor');
     return faction + '_' + type;
   }
-  function labelFor(faction, type, def) { return RACE[faction] === 'organic' ? (ORG_LABEL[type] || def) : def; }
+  const PLA_LABEL = { command: T('مركز البلازما'), factory: T('مصنع البلازما'), hangar: T('مهبط النجوم'), refinery: T('مكثّف البلازما'), turret: T('برج الطاقة'),
+    lab_ground: T('معبد التطور البري'), lab_air: T('برج البلورة الجوي'), harvester: T('جامع البلورات'), marine: T('جنود البلازما'), tank: T('دبابة حوّامة'), artillery: T('مدفع العنكبوت'), fighter: T('مقاتلة البلازما') };
+  function labelFor(faction, type, def) { return RACE[faction] === 'organic' ? (ORG_LABEL[type] || def) : RACE[faction] === 'plasma' ? (PLA_LABEL[type] || def) : def; }
   const FIRST_ATTACK = 180; // seconds before the first enemy wave
   // which way each sprite faces in its picture (L = left, R = right)
   const FACING = { player_artillery: 'R', player_marine: 'R', enemy_marine: 'R', enemy_artillery: 'R', org_raptor: 'R', org_harvester: 'R', org_flyer: 'R', orgE_armored: 'R', orgE_flyer: 'R' };
@@ -358,9 +362,22 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
     { label: T('برج التطور الجوي'), costC: 200, costG: 100, kind: 'build', type: 'lab_air' },
     { label: T('المقاتل الجوي'),   costC: 160, costG: 50,  kind: 'unit',  type: 'fighter' }
   ];
+  const ACTIONS_PLA = [
+    { label: T('مكثّف البلازما') , costC: 120, costG: 0,   kind: 'build_refinery' },
+    { label: T('برج الطاقة'),     costC: 115, costG: 30,  kind: 'build', type: 'turret' },
+    { label: T('مصنع البلازما'),  costC: 185, costG: 60,  kind: 'build', type: 'factory' },
+    { label: T('مهبط النجوم'),    costC: 220, costG: 90,  kind: 'build', type: 'hangar' },
+    { label: T('جامع البلورات'),  costC: 75,  costG: 15,  kind: 'unit',  type: 'harvester' },
+    { label: T('جنود البلازما'),  costC: 65,  costG: 5,   kind: 'unit',  type: 'marine' },
+    { label: T('دبابة حوّامة'),   costC: 140, costG: 40,  kind: 'unit',  type: 'tank' },
+    { label: T('مدفع العنكبوت'),  costC: 200, costG: 70,  kind: 'unit',  type: 'artillery' },
+    { label: T('معبد التطور البري'), costC: 160, costG: 80, kind: 'build', type: 'lab_ground' },
+    { label: T('برج البلورة الجوي'), costC: 200, costG: 100, kind: 'build', type: 'lab_air' },
+    { label: T('مقاتلة البلازما'), costC: 160, costG: 50,  kind: 'unit',  type: 'fighter' }
+  ];
   function setRace(r) {
-    RACE.player = r; RACE.enemy = r === 'human' ? 'organic' : 'human';
-    ACTIONS.length = 0; (r === 'human' ? ACTIONS_HUMAN : ACTIONS_ORG).forEach(function (a) { ACTIONS.push(a); });
+    RACE.player = r; const others = ['human', 'organic', 'plasma'].filter(function (x) { return x !== r; }); RACE.enemy = others[Math.floor(Math.random() * others.length)];
+    ACTIONS.length = 0; (r === 'human' ? ACTIONS_HUMAN : r === 'plasma' ? ACTIONS_PLA : ACTIONS_ORG).forEach(function (a) { ACTIONS.push(a); });
   }
 
   function getSpawnPoint(faction, preferAir) {
@@ -438,7 +455,8 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
   state.selBld = null; state.boxMode = false; state.box = null;
   const PRODUCE_H = { command: ['harvester'], factory: ['marine', 'tank', 'artillery'], hangar: ['fighter', 'bomber', 'zeppelin'] };
   const PRODUCE_O = { command: ['harvester'], factory: ['tank', 'armored', 'artillery'], hangar: ['fighter'] };
-  const PRODUCE = new Proxy({}, { get: function (o, k) { return (RACE.player === 'organic' ? PRODUCE_O : PRODUCE_H)[k]; } });
+  const PRODUCE_P = { command: ['harvester'], factory: ['marine', 'tank', 'artillery'], hangar: ['fighter'] };
+  const PRODUCE = new Proxy({}, { get: function (o, k) { return (RACE.player === 'organic' ? PRODUCE_O : RACE.player === 'plasma' ? PRODUCE_P : PRODUCE_H)[k]; } });
   const actByType = function (t) { return ACTIONS.find(function (a) { return a.type === t; }); };
   function imgSrc(key) { const im = sprites[key]; return im && im.loaded ? im.src : ''; }
   function cmdButton(html, cls, fn) { const b = document.createElement('button'); b.className = 'cb ' + (cls || ''); b.innerHTML = html; b.onclick = function (e) { e.stopPropagation(); fn(); }; return b; }
@@ -467,7 +485,8 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
     if (!o) { o = document.createElement('div'); o.id = 'upgOv'; document.body.appendChild(o); o.addEventListener('click', function (e) { if (e.target === o) closeUpg(); }); }
     const k = upgCat, P = UPG.player[k], air = k === 'air';
     const org = RACE.player === 'organic';
-    const list = org ? (air ? ['fighter'] : ['tank', 'armored', 'artillery']) : (air ? ['fighter', 'bomber', 'zeppelin'] : ['marine', 'tank', 'artillery']);
+    const pla = RACE.player === 'plasma';
+    const list = pla ? (air ? ['fighter'] : ['marine', 'tank', 'artillery']) : org ? (air ? ['fighter'] : ['tank', 'armored', 'artillery']) : (air ? ['fighter', 'bomber', 'zeppelin'] : ['marine', 'tank', 'artillery']);
     const dM = 1 + 0.15 * P.dmg, hM = 1 + 0.10 * P.arm, dN = 1 + 0.15 * Math.min(UPG_MAX, P.dmg + 1), hN = 1 + 0.10 * Math.min(UPG_MAX, P.arm + 1);
     let units = '';
     list.forEach(function (t) {
@@ -778,8 +797,9 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
         const eReady = state.buildings.filter(function (b) { return b.faction === 'enemy' && !b.buildT; });
         const pool = [];
         const eOrg = RACE.enemy === 'organic';
-        if (eReady.some(function (b) { return b.type === 'factory'; })) { if (eOrg) pool.push('tank', 'tank', 'armored', 'artillery'); else pool.push('marine', 'marine', 'tank', 'tank', 'artillery'); }
-        if (eReady.some(function (b) { return b.type === 'hangar'; })) { if (eOrg) pool.push('fighter', 'fighter'); else pool.push('fighter', 'zeppelin', 'bomber'); }
+        const ePla = RACE.enemy === 'plasma';
+        if (eReady.some(function (b) { return b.type === 'factory'; })) { if (ePla) pool.push('marine', 'tank', 'tank', 'artillery'); else if (eOrg) pool.push('tank', 'tank', 'armored', 'artillery'); else pool.push('marine', 'marine', 'tank', 'tank', 'artillery'); }
+        if (eReady.some(function (b) { return b.type === 'hangar'; })) { if (ePla) pool.push('fighter', 'fighter'); else if (eOrg) pool.push('fighter', 'fighter'); else pool.push('fighter', 'zeppelin', 'bomber'); }
         if (pool.length) {
           const pick = pool[Math.floor(Math.random() * pool.length)];
           const sp = getSpawnPoint('enemy', pick === 'fighter' || pick === 'zeppelin' || pick === 'bomber');
@@ -1518,7 +1538,8 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
     ov.innerHTML = T('<div class="rbox"><h2>اختر جيشك</h2><div class="rrow">') +
       T('<button data-r="human"><img src="assets/player_command.png"><b>البشر</b><span>دبابات • مدفعية • طائرات</span></button>') +
       T('<button data-r="organic"><img src="assets/org_command.png"><b>العضويون</b><span>وحوش • مخلوقات حصار • مقاتلات حية</span></button>') +
-      T('</div><p>العدو سيقاتل بالجيش الآخر</p></div>');
+      '<button data-r="plasma" class="pl"><img src="assets/pla_command.png"><b>' + T('البلازما') + '</b><span>' + T('دروع طاقة • دبابات حوّامة • عنكبوت مدفعي') + '</span></button>' +
+      '</div><p>' + T('العدو هيكون من الجيشين التانيين') + '</p></div>';
     document.body.appendChild(ov);
     ov.querySelectorAll('button').forEach(function (b) { b.onclick = function () { pickRace(b.dataset.r); }; });
   })();
