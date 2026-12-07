@@ -7,6 +7,20 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
   var ids = { btnBase: 'قاعدتي', btnBox: '⬚ تحديد', btnSelectAll: 'الجيش', btnAttackAll: 'هجوم', selTitle: 'لا يوجد تحديد' };
   for (var k in ids) { var el = document.getElementById(k); if (el) el.textContent = T(ids[k]); }
 })();
+// ---- Nile Safe Studio intro (video, falls back to the logo) ----
+(function () {
+  var ov = document.getElementById('nssIntro'), v = document.getElementById('nssVid');
+  if (!ov) return;
+  var done = false;
+  function end() { if (done) return; done = true; try { v.pause(); } catch (e) {} ov.style.transition = 'opacity .5s'; ov.style.opacity = '0'; setTimeout(function () { ov.remove(); }, 520); }
+  function logo() { if (done) return; ov.innerHTML = '<img src="assets/nss_logo.jpg">'; setTimeout(end, 2800); }
+  ov.addEventListener('click', end);
+  v.addEventListener('ended', end);
+  v.addEventListener('error', logo);
+  var p = v.play();
+  if (p && p.catch) p.catch(function () { v.muted = true; var q = v.play(); if (q && q.catch) q.catch(logo); });
+  setTimeout(end, 10000);
+})();
 (function () {
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas ? canvas.getContext('2d') : null;

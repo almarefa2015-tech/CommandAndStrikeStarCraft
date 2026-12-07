@@ -76,6 +76,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070d;col
 #raceOv img{width:90%;max-height:120px;object-fit:contain;filter:drop-shadow(0 0 10px #1fc8ff)}
 #raceOv b{font-size:18px}#raceOv span{font-size:11px;color:#9fdcf0}#raceOv p{color:#ffd6c2;font-size:12px;margin-top:12px}
 html[lang=en] #selPanel,html[lang=en] #cmdCard,html[lang=en] #upgOv,html[lang=en] #raceOv{direction:ltr}
+#nssIntro{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center}
+#nssIntro video{width:100%;height:100%;object-fit:contain;background:#000}
+#nssIntro img{max-width:70vmin;max-height:70vmin;opacity:0;animation:nssIn 2.6s ease forwards}
+#nssIntro .skip{position:absolute;bottom:14px;right:16px;color:#7cf3ff;font:14px sans-serif;opacity:.7;text-shadow:0 0 8px #1fc8ff}
+@keyframes nssIn{0%{opacity:0;transform:scale(.92);filter:brightness(.3) drop-shadow(0 0 0 #1fc8ff)}40%{opacity:1;filter:brightness(1.3) drop-shadow(0 0 24px #1fc8ff)}100%{opacity:1;transform:scale(1);filter:brightness(1) drop-shadow(0 0 10px #1fc8ff)}}
 </style>
 </head>
 <body>
@@ -90,6 +95,7 @@ html[lang=en] #selPanel,html[lang=en] #cmdCard,html[lang=en] #upgOv,html[lang=en
 <div class="cpanel" id="selPanel"><div id="selTitle">لا يوجد تحديد</div><div id="selGrid"></div></div>
 <div class="cpanel" id="cmdCard"></div>
 </div>
+<div id="nssIntro"><video id="nssVid" src="assets/nss_intro.mp4" playsinline webkit-playsinline preload="auto" poster="assets/nss_logo.jpg"></video><div class="skip">▶▶</div></div>
 <script src="game.js"></script>
 </body>
 </html>
