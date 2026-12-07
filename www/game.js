@@ -1,3 +1,12 @@
+// ---- language: follows the phone language (Arabic or English) ----
+var LANG = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en';
+var I18N_EN = {" أولاً": " first", " وحدة": " units", " — المس مكان البناء": " — tap where to build", " — جاري البناء ": " — building ", " — سلاح ": " — Weapons ", " • دروع ": " • Armor ", "+10% دروع لكل مستوى": "+10% armor per level", "+15% ضرر لكل مستوى": "+15% damage per level", "</div><p>العدو سيقاتل بالجيش الآخر</p></div>": "</div><p>The enemy will fight with the other army</p></div>", "<br>🎯 مدى ": "<br>🎯 Range ", "<button data-r=\"human\"><img src=\"assets/player_command.png\"><b>البشر</b><span>دبابات • مدفعية • طائرات</span></button>": "<button data-r=\"human\"><img src=\"assets/player_command.png\"><b>Humans</b><span>Tanks • Artillery • Aircraft</span></button>", "<button data-r=\"organic\"><img src=\"assets/org_command.png\"><b>العضويون</b><span>وحوش • مخلوقات حصار • مقاتلات حية</span></button>": "<button data-r=\"organic\"><img src=\"assets/org_command.png\"><b>Organics</b><span>Beasts • Siege creatures • Living fliers</span></button>", "<div class=\"rbox\"><h2>اختر جيشك</h2><div class=\"rrow\">": "<div class=\"rbox\"><h2>Choose your army</h2><div class=\"rrow\">", "أسلحة الوحدات": "Unit Weapons", "أول هجوم للعدو بعد 3 دقائق — ابنِ قاعدتك!": "First enemy attack in 3 minutes — build your base!", "ابنِ ": "Build ", "ابنِ حظيرة جوية أولاً": "Build an Air Hangar first", "ابنِ قريباً من مبانيك": "Build closer to your buildings", "ابنِ مصنع مركبات أولاً": "Build a Vehicle Factory first", "اسحب صباعك حوالين الوحدات لتحديدها": "Drag your finger around units to select them", "اكتمل بناء ": "Construction complete: ", "الجواهر أو الغاز غير كافيين": "Not enough crystals or gas", "الحظيرة الجوية": "Air Hangar", "الحظيرة الجوية لسه بتتبني": "The Air Hangar is still being built", "الحظيرة الجوية مبنية بالفعل": "Air Hangar already built", "الدفاع الشائك": "Spine Defense", "العش": "Hive", "القائمة الرئيسية — اختر مبنى أو وحدة": "Main menu — choose a building or unit", "القيادة": "Command Center", "المدرّع الثقيل": "Heavy Armored Beast", "المس فتحة غاز فاضية": "Tap an empty gas vent", "المس فتحة غاز قريبة من قاعدتك": "Tap a gas vent near your base", "المس مكاناً على المنصة قريباً من مبانيك": "Tap a spot on the platform near your buildings", "المستخرج": "Extractor", "المستخرج على فتحة غاز": "Extractor on gas vent", "المستوى ": "Level ", "المقاتل الجوي": "Sky Flyer", "المكان مشغول بالموارد": "That spot is taken by resources", "المكان مشغول بمبنى آخر": "That spot is taken by another building", "الوحدات الأرضية لا تمشي في الفضاء": "Ground units can't walk into space", "انتصار! تم تدمير قاعدة العدو — انقر لإعادة اللعب": "Victory! Enemy base destroyed — tap to play again", "انتظر حتى يكتمل بناء ": "Wait until construction finishes: ", "برج الحضنة": "Brood Spire", "برج صواريخ": "Missile Turret", "بركة التفريخ": "Spawning Pool", "تحرك هجومي شامل نحو العدو": "All-out attack on the enemy", "تدريع الهياكل": "Hull Plating", "تم بناء ": "Built: ", "تم تجهيز ": "Ready: ", "تم تحديد ": "Selected ", "تم تحديد: ": "Selected: ", "جاري بناء ": "Building ", "جندي مشاة": "Infantry", "حاصد موارد": "Harvester", "حظيرة جوية": "Air Hangar", "دبابة قتالية": "Battle Tank", "دروع الوحدات": "Unit Armor", "سقطت قاعدتك — انقر لإعادة المحاولة": "Your base has fallen — tap to try again", "صواريخ جو-جو": "Air-to-Air Missiles", "عامل جمع": "Drone", "فتحة الغاز بعيدة عن قاعدتك": "That gas vent is too far from your base", "قاذفة جوية": "Bomber", "قاذفة صواريخ": "Missile Launcher", "قاذفة صواريخ جوية": "Missile Bomber", "مخلوق الحصار": "Siege Creature", "مدرّع ثقيل": "Heavy Armor", "مركز الترقية البري": "Ground Upgrade Center", "مركز الترقية الجوي": "Air Upgrade Center", "مصفاة الغاز": "Gas Refinery", "مصفاة على فتحة غاز": "Refinery on gas vent", "مصنع المركبات": "Vehicle Factory", "مصنع المركبات مبني بالفعل": "Vehicle Factory already built", "مصنع مركبات": "Vehicle Factory", "مقاتلة جوية": "Fighter Jet", "منطاد قاذف": "Bomber Zeppelin", "منطاد قاذف قنابل": "Bomber Zeppelin", "هجوم!": "Attack!", "هذا المكان خارج المنصة": "That spot is off the platform", "وحش الهجوم": "Assault Beast", "وضع التحريك": "Move mode", "⚔<div>هجوم</div>": "⚔<div>Attack</div>", "⚠ العدو يستعد للهجوم!": "⚠ The enemy is preparing to attack!", "✈ ترقية القوات الجوية": "✈ Air Forces Upgrades", "✋<div>توقف</div>": "✋<div>Stop</div>", "✖<div>إلغاء البناء</div>": "✖<div>Cancel build</div>", "✖<div>إلغاء التحديد</div>": "✖<div>Deselect</div>", "✖<div>إلغاء</div>": "✖<div>Cancel</div>", "⭐ أقصى مستوى": "⭐ Max level", "🏠<div>رجوع للقاعدة</div>": "🏠<div>Back to base</div>", "🔬<div>شاشة الترقية</div>": "🔬<div>Upgrades</div>", "🛡 ترقية القوات البرية": "🛡 Ground Forces Upgrades", "الجيش": "Army", "قاعدتي": "My Base", "لا يوجد تحديد": "Nothing selected", "هجوم": "Attack", "⬚ تحديد": "⬚ Select"};
+function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s] : s); }
+(function () {
+  var h = document.documentElement; h.lang = LANG; h.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+  var ids = { btnBase: 'قاعدتي', btnBox: '⬚ تحديد', btnSelectAll: 'الجيش', btnAttackAll: 'هجوم', selTitle: 'لا يوجد تحديد' };
+  for (var k in ids) { var el = document.getElementById(k); if (el) el.textContent = T(ids[k]); }
+})();
 (function () {
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas ? canvas.getContext('2d') : null;
@@ -81,11 +90,11 @@
   const BUILD_RANGE = 380; // how far from your own buildings you may place a new one
   function canPlace(faction, type, x, y) {
     const r = type === 'turret' ? 34 : 50;
-    if (!areaOnPlatform(x, y, r)) return 'هذا المكان خارج المنصة';
+    if (!areaOnPlatform(x, y, r)) return T('هذا المكان خارج المنصة');
     const own = state.buildings.filter(function (b) { return b.faction === faction; });
-    if (!own.some(function (b) { return Math.hypot(b.x - x, b.y - y) < BUILD_RANGE; })) return 'ابنِ قريباً من مبانيك';
-    if (state.buildings.some(function (b) { return Math.hypot(b.x - x, b.y - y) < b.radius + r + 6; })) return 'المكان مشغول بمبنى آخر';
-    if (type !== 'refinery' && state.crystalNodes.concat(state.gasVents).some(function (n) { return Math.hypot(n.x - x, n.y - y) < r + 34; })) return 'المكان مشغول بالموارد';
+    if (!own.some(function (b) { return Math.hypot(b.x - x, b.y - y) < BUILD_RANGE; })) return T('ابنِ قريباً من مبانيك');
+    if (state.buildings.some(function (b) { return Math.hypot(b.x - x, b.y - y) < b.radius + r + 6; })) return T('المكان مشغول بمبنى آخر');
+    if (type !== 'refinery' && state.crystalNodes.concat(state.gasVents).some(function (n) { return Math.hypot(n.x - x, n.y - y) < r + 34; })) return T('المكان مشغول بالموارد');
     return null;
   }
   function findSpot(faction, type, near) {
@@ -103,8 +112,8 @@
   // ===== two races: humans (machines) and organics (creatures) =====
   const RACE = { player: 'human', enemy: 'organic' };
   const ORG_SPRITE = { command: 'command', factory: 'factory', hangar: 'hangar', refinery: 'refinery', turret: 'turret', harvester: 'harvester', tank: 'raptor', armored: 'armored', artillery: 'siege', fighter: 'flyer' };
-  const ORG_LABEL = { command: 'العش', factory: 'بركة التفريخ', hangar: 'برج الحضنة', refinery: 'المستخرج', turret: 'الدفاع الشائك',
-    harvester: 'عامل جمع', tank: 'وحش الهجوم', armored: 'المدرّع الثقيل', artillery: 'مخلوق الحصار', fighter: 'المقاتل الجوي' };
+  const ORG_LABEL = { command: T('العش'), factory: T('بركة التفريخ'), hangar: T('برج الحضنة'), refinery: T('المستخرج'), turret: T('الدفاع الشائك'),
+    harvester: T('عامل جمع'), tank: T('وحش الهجوم'), armored: T('المدرّع الثقيل'), artillery: T('مخلوق الحصار'), fighter: T('المقاتل الجوي') };
   function spriteFor(faction, type) {
     if (RACE[faction] === 'organic') return (faction === 'player' ? 'org_' : 'orgE_') + (ORG_SPRITE[type] || 'raptor');
     return faction + '_' + type;
@@ -200,13 +209,13 @@
 
   function addBuilding(faction, type, x, y) {
     const specs = {
-      command:  { hp: 2400, radius: 58, range: 240, dmg: 22, cd: 1.05, sprite: faction + '_command',  label: 'القيادة',        weapon: 'bullets' },
-      factory:  { hp: 1250, radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_factory',  label: 'مصنع المركبات',  weapon: 'none' },
-      hangar:   { hp: 1150, radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_hangar',   label: 'الحظيرة الجوية', weapon: 'none' },
-      refinery: { hp: 1050, radius: 46, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_refinery', label: 'مصفاة الغاز',    weapon: 'none' },
-      lab_ground: { hp: 1000, radius: 48, range: 0, dmg: 0, cd: 1.0, sprite: faction + '_lab_ground', label: 'مركز الترقية البري', weapon: 'none' },
-      lab_air:  { hp: 1000, radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_lab_air',  label: 'مركز الترقية الجوي', weapon: 'none' },
-      turret:   { hp: 920,  radius: 34, range: 310, dmg: 28, cd: 0.72, sprite: faction + '_turret',   label: 'برج صواريخ',     weapon: 'missile' }
+      command:  { hp: 2400, radius: 58, range: 240, dmg: 22, cd: 1.05, sprite: faction + '_command',  label: T('القيادة'),        weapon: 'bullets' },
+      factory:  { hp: 1250, radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_factory',  label: T('مصنع المركبات'),  weapon: 'none' },
+      hangar:   { hp: 1150, radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_hangar',   label: T('الحظيرة الجوية'), weapon: 'none' },
+      refinery: { hp: 1050, radius: 46, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_refinery', label: T('مصفاة الغاز'),    weapon: 'none' },
+      lab_ground: { hp: 1000, radius: 48, range: 0, dmg: 0, cd: 1.0, sprite: faction + '_lab_ground', label: T('مركز الترقية البري'), weapon: 'none' },
+      lab_air:  { hp: 1000, radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_lab_air',  label: T('مركز الترقية الجوي'), weapon: 'none' },
+      turret:   { hp: 920,  radius: 34, range: 310, dmg: 28, cd: 0.72, sprite: faction + '_turret',   label: T('برج صواريخ'),     weapon: 'missile' }
     };
     const s = specs[type] || specs.turret;
     state.buildings.push({
@@ -225,14 +234,14 @@
 
   function addUnit(faction, type, x, y) {
     const specs = {
-      harvester: { hp: 360, speed: 102, range: 0,   dmg: 0,  cd: 1.0,  radius: 22, air: false, sprite: faction + '_harvester', label: 'حاصد موارد',        weapon: 'none' },
-      marine:    { hp: 230, speed: 96,  range: 190, dmg: 13, cd: 0.45, radius: 16, air: false, sprite: faction + '_marine',    label: 'جندي مشاة',         weapon: 'bullets' },
-      tank:      { hp: 580, speed: 112, range: 225, dmg: 30, cd: 0.75, radius: 26, air: false, sprite: faction + '_tank',      label: 'دبابة قتالية',      weapon: 'bullets' },
-      artillery: { hp: 410, speed: 80,  range: 375, dmg: 54, cd: 1.65, radius: 26, air: false, sprite: faction + '_artillery', label: 'قاذفة صواريخ',      weapon: 'missile' },
-      fighter:   { hp: 340, speed: 175, range: 245, dmg: 24, cd: 0.55, radius: 24, air: true,  sprite: faction + '_fighter',   label: 'مقاتلة جوية',       weapon: 'bullets' },
-      bomber:    { hp: 480, speed: 125, range: 235, dmg: 58, cd: 1.45, radius: 28, air: true,  sprite: faction + '_bomber',    label: 'قاذفة صواريخ جوية', weapon: 'missile' },
-      armored:   { hp: 950, speed: 78,  range: 150, dmg: 46, cd: 1.15, radius: 30, air: false, sprite: faction + '_armored',   label: 'مدرّع ثقيل',        weapon: 'bullets' },
-      zeppelin:  { hp: 780, speed: 68,  range: 240, dmg: 44, cd: 2.1,  radius: 36, air: true,  sprite: faction + '_zeppelin',  label: 'منطاد قاذف قنابل',  weapon: 'bomb_drop' }
+      harvester: { hp: 360, speed: 102, range: 0,   dmg: 0,  cd: 1.0,  radius: 22, air: false, sprite: faction + '_harvester', label: T('حاصد موارد'),        weapon: 'none' },
+      marine:    { hp: 230, speed: 96,  range: 190, dmg: 13, cd: 0.45, radius: 16, air: false, sprite: faction + '_marine',    label: T('جندي مشاة'),         weapon: 'bullets' },
+      tank:      { hp: 580, speed: 112, range: 225, dmg: 30, cd: 0.75, radius: 26, air: false, sprite: faction + '_tank',      label: T('دبابة قتالية'),      weapon: 'bullets' },
+      artillery: { hp: 410, speed: 80,  range: 375, dmg: 54, cd: 1.65, radius: 26, air: false, sprite: faction + '_artillery', label: T('قاذفة صواريخ'),      weapon: 'missile' },
+      fighter:   { hp: 340, speed: 175, range: 245, dmg: 24, cd: 0.55, radius: 24, air: true,  sprite: faction + '_fighter',   label: T('مقاتلة جوية'),       weapon: 'bullets' },
+      bomber:    { hp: 480, speed: 125, range: 235, dmg: 58, cd: 1.45, radius: 28, air: true,  sprite: faction + '_bomber',    label: T('قاذفة صواريخ جوية'), weapon: 'missile' },
+      armored:   { hp: 950, speed: 78,  range: 150, dmg: 46, cd: 1.15, radius: 30, air: false, sprite: faction + '_armored',   label: T('مدرّع ثقيل'),        weapon: 'bullets' },
+      zeppelin:  { hp: 780, speed: 68,  range: 240, dmg: 44, cd: 2.1,  radius: 36, air: true,  sprite: faction + '_zeppelin',  label: T('منطاد قاذف قنابل'),  weapon: 'bomb_drop' }
     };
     const s = specs[type] || specs.tank;
     state.units.push({
@@ -306,31 +315,31 @@
   }
 
   const ACTIONS = [
-    { label: 'مصفاة على فتحة غاز', costC: 120, costG: 0,   kind: 'build_refinery' },
-    { label: 'برج صواريخ',         costC: 110, costG: 30,  kind: 'build', type: 'turret' },
-    { label: 'مصنع مركبات',        costC: 180, costG: 60,  kind: 'build', type: 'factory' },
-    { label: 'حظيرة جوية',         costC: 220, costG: 90,  kind: 'build', type: 'hangar' },
-    { label: 'مركز الترقية البري', costC: 160, costG: 80,  kind: 'build', type: 'lab_ground' },
-    { label: 'مركز الترقية الجوي', costC: 200, costG: 100, kind: 'build', type: 'lab_air' },
-    { label: 'حاصد موارد',         costC: 75,  costG: 15,  kind: 'unit',  type: 'harvester' },
-    { label: 'جندي مشاة',          costC: 55,  costG: 0,   kind: 'unit',  type: 'marine' },
-    { label: 'دبابة قتالية',       costC: 130, costG: 35,  kind: 'unit',  type: 'tank' },
-    { label: 'قاذفة صواريخ',       costC: 190, costG: 65,  kind: 'unit',  type: 'artillery' },
-    { label: 'مقاتلة جوية',        costC: 150, costG: 45,  kind: 'unit',  type: 'fighter' },
-    { label: 'قاذفة صواريخ جوية',  costC: 240, costG: 80,  kind: 'unit',  type: 'bomber' },
-    { label: 'منطاد قاذف قنابل',   costC: 340, costG: 140, kind: 'unit',  type: 'zeppelin' }
+    { label: T('مصفاة على فتحة غاز'), costC: 120, costG: 0,   kind: 'build_refinery' },
+    { label: T('برج صواريخ'),         costC: 110, costG: 30,  kind: 'build', type: 'turret' },
+    { label: T('مصنع مركبات'),        costC: 180, costG: 60,  kind: 'build', type: 'factory' },
+    { label: T('حظيرة جوية'),         costC: 220, costG: 90,  kind: 'build', type: 'hangar' },
+    { label: T('مركز الترقية البري'), costC: 160, costG: 80,  kind: 'build', type: 'lab_ground' },
+    { label: T('مركز الترقية الجوي'), costC: 200, costG: 100, kind: 'build', type: 'lab_air' },
+    { label: T('حاصد موارد'),         costC: 75,  costG: 15,  kind: 'unit',  type: 'harvester' },
+    { label: T('جندي مشاة'),          costC: 55,  costG: 0,   kind: 'unit',  type: 'marine' },
+    { label: T('دبابة قتالية'),       costC: 130, costG: 35,  kind: 'unit',  type: 'tank' },
+    { label: T('قاذفة صواريخ'),       costC: 190, costG: 65,  kind: 'unit',  type: 'artillery' },
+    { label: T('مقاتلة جوية'),        costC: 150, costG: 45,  kind: 'unit',  type: 'fighter' },
+    { label: T('قاذفة صواريخ جوية'),  costC: 240, costG: 80,  kind: 'unit',  type: 'bomber' },
+    { label: T('منطاد قاذف قنابل'),   costC: 340, costG: 140, kind: 'unit',  type: 'zeppelin' }
   ];
   const ACTIONS_HUMAN = ACTIONS.slice();
   const ACTIONS_ORG = [
-    { label: 'المستخرج على فتحة غاز', costC: 120, costG: 0,  kind: 'build_refinery' },
-    { label: 'الدفاع الشائك',  costC: 110, costG: 30,  kind: 'build', type: 'turret' },
-    { label: 'بركة التفريخ',   costC: 180, costG: 60,  kind: 'build', type: 'factory' },
-    { label: 'برج الحضنة',     costC: 220, costG: 90,  kind: 'build', type: 'hangar' },
-    { label: 'عامل جمع',       costC: 75,  costG: 15,  kind: 'unit',  type: 'harvester' },
-    { label: 'وحش الهجوم',     costC: 120, costG: 30,  kind: 'unit',  type: 'tank' },
-    { label: 'المدرّع الثقيل',  costC: 220, costG: 70,  kind: 'unit',  type: 'armored' },
-    { label: 'مخلوق الحصار',   costC: 200, costG: 70,  kind: 'unit',  type: 'artillery' },
-    { label: 'المقاتل الجوي',   costC: 160, costG: 50,  kind: 'unit',  type: 'fighter' }
+    { label: T('المستخرج على فتحة غاز'), costC: 120, costG: 0,  kind: 'build_refinery' },
+    { label: T('الدفاع الشائك'),  costC: 110, costG: 30,  kind: 'build', type: 'turret' },
+    { label: T('بركة التفريخ'),   costC: 180, costG: 60,  kind: 'build', type: 'factory' },
+    { label: T('برج الحضنة'),     costC: 220, costG: 90,  kind: 'build', type: 'hangar' },
+    { label: T('عامل جمع'),       costC: 75,  costG: 15,  kind: 'unit',  type: 'harvester' },
+    { label: T('وحش الهجوم'),     costC: 120, costG: 30,  kind: 'unit',  type: 'tank' },
+    { label: T('المدرّع الثقيل'),  costC: 220, costG: 70,  kind: 'unit',  type: 'armored' },
+    { label: T('مخلوق الحصار'),   costC: 200, costG: 70,  kind: 'unit',  type: 'artillery' },
+    { label: T('المقاتل الجوي'),   costC: 160, costG: 50,  kind: 'unit',  type: 'fighter' }
   ];
   function setRace(r) {
     RACE.player = r; RACE.enemy = r === 'human' ? 'organic' : 'human';
@@ -352,20 +361,20 @@
   function executeAction(act) {
     if (state.gameOver) return;
     if (state.crystals < act.costC || state.gas < act.costG) {
-      showBanner('الجواهر أو الغاز غير كافيين');
+      showBanner(T('الجواهر أو الغاز غير كافيين'));
       return;
     }
 
     if (act.kind === 'build_refinery' || act.kind === 'build') {
       const mine = state.buildings.filter(function (b) { return b.faction === 'player'; });
       const busy = mine.find(function (b) { return b.buildT > 0; });
-      if (busy) { showBanner('انتظر حتى يكتمل بناء ' + busy.label + ' (' + Math.round(busy.build * 100) + '%)'); return; }
+      if (busy) { showBanner(T('انتظر حتى يكتمل بناء ') + busy.label + ' (' + Math.round(busy.build * 100) + '%)'); return; }
       const done = function (t) { return mine.some(function (b) { return b.type === t && !b.buildT; }); };
-      const NEED = { factory: ['refinery', 'مصفاة الغاز'], hangar: ['factory', 'مصنع المركبات'], turret: ['refinery', 'مصفاة الغاز'], lab_ground: ['factory', 'مصنع المركبات'], lab_air: ['hangar', 'الحظيرة الجوية'] };
+      const NEED = { factory: ['refinery', T('مصفاة الغاز')], hangar: ['factory', T('مصنع المركبات')], turret: ['refinery', T('مصفاة الغاز')], lab_ground: ['factory', T('مصنع المركبات')], lab_air: ['hangar', T('الحظيرة الجوية')] };
       const need = act.type && NEED[act.type];
-      if (need && !done(need[0])) { showBanner('ابنِ ' + need[1] + ' أولاً'); return; }
+      if (need && !done(need[0])) { showBanner(T('ابنِ ') + need[1] + T(' أولاً')); return; }
       state.placing = act;
-      showBanner(act.kind === 'build_refinery' ? 'المس فتحة غاز قريبة من قاعدتك' : 'المس مكاناً على المنصة قريباً من مبانيك');
+      showBanner(act.kind === 'build_refinery' ? T('المس فتحة غاز قريبة من قاعدتك') : T('المس مكاناً على المنصة قريباً من مبانيك'));
       return;
     }
 
@@ -374,11 +383,11 @@
 
     if (false) {
       if (act.type === 'factory' && state.buildings.some(function (b) { return b.faction === 'player' && b.type === 'factory'; })) {
-        showBanner('مصنع المركبات مبني بالفعل');
+        showBanner(T('مصنع المركبات مبني بالفعل'));
         return;
       }
       if (act.type === 'hangar' && state.buildings.some(function (b) { return b.faction === 'player' && b.type === 'hangar'; })) {
-        showBanner('الحظيرة الجوية مبنية بالفعل');
+        showBanner(T('الحظيرة الجوية مبنية بالفعل'));
         return;
       }
       state.crystals -= act.costC;
@@ -387,24 +396,24 @@
       const bx = Math.max(220, Math.min(WORLD_W - 220, cmd.x + Math.cos(angle) * 150));
       const by = Math.max(200, Math.min(WORLD_H - 200, cmd.y + Math.sin(angle) * 140));
       addBuilding('player', act.type, bx, by);
-      showBanner('تم بناء ' + act.label);
+      showBanner(T('تم بناء ') + act.label);
     } else {
       const isAir = ['fighter', 'bomber', 'zeppelin'].includes(act.type);
       if (!isAir && act.type !== 'harvester' && !state.buildings.some(function (b) { return b.faction === 'player' && b.type === 'factory' && !b.buildT; })) {
-        showBanner('ابنِ مصنع مركبات أولاً');
+        showBanner(T('ابنِ مصنع مركبات أولاً'));
         return;
       }
       if (isAir && !state.buildings.some(function (b) { return b.faction === 'player' && b.type === 'hangar'; })) {
-        showBanner('ابنِ حظيرة جوية أولاً');
+        showBanner(T('ابنِ حظيرة جوية أولاً'));
         return;
       }
       state.crystals -= act.costC;
       state.gas -= act.costG;
       const ready = state.buildings.filter(function (b) { return b.faction === 'player' && !b.buildT; });
-      if (isAir && !ready.some(function (b) { return b.type === 'hangar'; })) { state.crystals += act.costC; state.gas += act.costG; showBanner('الحظيرة الجوية لسه بتتبني'); return; }
+      if (isAir && !ready.some(function (b) { return b.type === 'hangar'; })) { state.crystals += act.costC; state.gas += act.costG; showBanner(T('الحظيرة الجوية لسه بتتبني')); return; }
       const sp = getSpawnPoint('player', isAir);
       addUnit('player', act.type, sp.x, sp.y);
-      showBanner('تم تجهيز ' + act.label);
+      showBanner(T('تم تجهيز ') + act.label);
     }
   }
 
@@ -423,14 +432,14 @@
       (poor ? 'lock ' : '') + (state.placing === act ? 'on' : ''), function () { executeAction(act); renderConsole(true); });
   }
   const UINFO = { marine: [13, 230], tank: [30, 580], artillery: [54, 410], fighter: [24, 340], bomber: [58, 480], zeppelin: [44, 780] };
-  const UNAME = { marine: 'جندي مشاة', tank: 'دبابة قتالية', artillery: 'قاذفة صواريخ', fighter: 'مقاتلة جوية', bomber: 'قاذفة جوية', zeppelin: 'منطاد قاذف' };
+  const UNAME = { marine: T('جندي مشاة'), tank: T('دبابة قتالية'), artillery: T('قاذفة صواريخ'), fighter: T('مقاتلة جوية'), bomber: T('قاذفة جوية'), zeppelin: T('منطاد قاذف') };
   var upgCat = null; window.__scUpg = function (k) { openUpg(k); };
   function closeUpg() { const o = document.getElementById('upgOv'); if (o) o.style.display = 'none'; if (upgCat) { upgCat = null; state.paused = false; } }
   function openUpg(k) { upgCat = k; state.paused = true; drawUpg(); }
   function buyUpg(k, track) {
     const P = UPG.player[k], lv = P[track]; if (lv >= UPG_MAX) return;
     const cC = 150 * (lv + 1), cG = 100 * (lv + 1);
-    if (state.crystals < cC || state.gas < cG) { showBanner('الجواهر أو الغاز غير كافيين'); return; }
+    if (state.crystals < cC || state.gas < cG) { showBanner(T('الجواهر أو الغاز غير كافيين')); return; }
     state.crystals -= cC; state.gas -= cG; P[track]++;
     if (track === 'arm') state.units.forEach(function (u) { if (u.faction === 'player' && !!u.air === (k === 'air')) { const r = (1 + 0.10 * P.arm) / (1 + 0.10 * (P.arm - 1)); u.maxHp = Math.round(u.maxHp * r); u.hp = Math.min(u.maxHp, u.hp * r); } });
     try { if (typeof sfx === 'function') sfx('upgrade'); } catch (e) {}
@@ -453,13 +462,13 @@
       const lv = P[track], max = lv >= UPG_MAX, cC = 150 * (lv + 1), cG = 100 * (lv + 1), poor = state.crystals < cC || state.gas < cG;
       let pips = ''; for (let i = 0; i < UPG_MAX; i++) pips += '<span class="' + (i < lv ? 'on' : '') + '"></span>';
       return '<button class="uc ' + (max ? 'max' : poor ? 'poor' : '') + '" data-t="' + track + '"><div class="ic">' + icon + '</div><div class="nm">' + name + '</div><div class="pp">' + pips + '</div><div class="ds">' + desc + '</div>' +
-        '<div class="co">' + (max ? '⭐ أقصى مستوى' : 'المستوى ' + (lv + 1) + ' — 💎' + cC + ' 🟢' + cG) + '</div></button>';
+        '<div class="co">' + (max ? T('⭐ أقصى مستوى') : T('المستوى ') + (lv + 1) + ' — 💎' + cC + ' 🟢' + cG) + '</div></button>';
     }
-    o.innerHTML = '<div class="ubox"><button class="ux">✕</button><h2>' + (air ? '✈ ترقية القوات الجوية' : '🛡 ترقية القوات البرية') + '</h2>' +
+    o.innerHTML = '<div class="ubox"><button class="ux">✕</button><h2>' + (air ? T('✈ ترقية القوات الجوية') : T('🛡 ترقية القوات البرية')) + '</h2>' +
       '<div class="res">💎 ' + Math.floor(state.crystals) + '   🟢 ' + Math.floor(state.gas) + '</div>' +
       '<div class="urow">' + units + '</div><div class="crow">' +
-      card('dmg', '⚔', air ? 'صواريخ جو-جو' : 'أسلحة الوحدات', '+15% ضرر لكل مستوى') +
-      card('arm', '🛡', air ? 'تدريع الهياكل' : 'دروع الوحدات', '+10% دروع لكل مستوى') + '</div></div>';
+      card('dmg', '⚔', air ? T('صواريخ جو-جو') : T('أسلحة الوحدات'), T('+15% ضرر لكل مستوى')) +
+      card('arm', '🛡', air ? T('تدريع الهياكل') : T('دروع الوحدات'), T('+10% دروع لكل مستوى')) + '</div></div>';
     o.style.display = 'flex';
     o.querySelector('.ux').onclick = function (e) { e.stopPropagation(); closeUpg(); };
     o.querySelectorAll('.uc').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); buyUpg(k, b.dataset.t); }; });
@@ -476,41 +485,41 @@
     card.innerHTML = ''; grid.innerHTML = ''; grid.style.display = '';
     const old = document.getElementById('selBig'); if (old) old.remove();
     if (sel.length) {
-      title.textContent = sel.length === 1 ? sel[0].label : ('تم تحديد ' + sel.length + ' وحدة');
+      title.textContent = sel.length === 1 ? sel[0].label : (T('تم تحديد ') + sel.length + T(' وحدة'));
       for (const u of sel.slice(0, 18)) {
         const d = document.createElement('div'); d.className = 'sic';
         d.innerHTML = (imgSrc(u.spriteKey) ? '<img src="' + imgSrc(u.spriteKey) + '">' : '') + '<div class="hb"><i style="width:' + Math.round(u.hp / u.maxHp * 100) + '%"></i></div>';
         d.onclick = function (e) { e.stopPropagation(); state.selectedIds = [u.id]; renderConsole(true); };
         grid.appendChild(d);
       }
-      card.appendChild(cmdButton('⚔<div>هجوم</div>', 'atk', function () { const t = state.buildings.find(function (b) { return b.faction === 'enemy'; }); if (!t) return; sel.forEach(function (u, k) { u.tx = t.x + (k % 5 - 2) * 40; u.ty = t.y + (Math.floor(k / 5) - 1) * 40; }); showBanner('هجوم!'); }));
-      card.appendChild(cmdButton('✋<div>توقف</div>', '', function () { sel.forEach(function (u) { u.tx = u.x; u.ty = u.y; }); }));
-      card.appendChild(cmdButton('🏠<div>رجوع للقاعدة</div>', '', function () { const c = state.buildings.find(function (b) { return b.faction === 'player' && b.type === 'command'; }); if (!c) return; sel.forEach(function (u, k) { u.tx = c.x + 120 + (k % 4) * 45; u.ty = c.y + 90 + Math.floor(k / 4) * 40; }); }));
-      card.appendChild(cmdButton('✖<div>إلغاء التحديد</div>', '', function () { state.selectedIds = []; renderConsole(true); }));
+      card.appendChild(cmdButton(T('⚔<div>هجوم</div>'), 'atk', function () { const t = state.buildings.find(function (b) { return b.faction === 'enemy'; }); if (!t) return; sel.forEach(function (u, k) { u.tx = t.x + (k % 5 - 2) * 40; u.ty = t.y + (Math.floor(k / 5) - 1) * 40; }); showBanner(T('هجوم!')); }));
+      card.appendChild(cmdButton(T('✋<div>توقف</div>'), '', function () { sel.forEach(function (u) { u.tx = u.x; u.ty = u.y; }); }));
+      card.appendChild(cmdButton(T('🏠<div>رجوع للقاعدة</div>'), '', function () { const c = state.buildings.find(function (b) { return b.faction === 'player' && b.type === 'command'; }); if (!c) return; sel.forEach(function (u, k) { u.tx = c.x + 120 + (k % 4) * 45; u.ty = c.y + 90 + Math.floor(k / 4) * 40; }); }));
+      card.appendChild(cmdButton(T('✖<div>إلغاء التحديد</div>'), '', function () { state.selectedIds = []; renderConsole(true); }));
       return;
     }
     if (state.selBld) {
       const b = state.selBld; grid.style.display = 'none';
-      title.textContent = b.label + (b.buildT > 0 ? ' — جاري البناء ' + Math.round(b.build * 100) + '%' : '');
+      title.textContent = b.label + (b.buildT > 0 ? T(' — جاري البناء ') + Math.round(b.build * 100) + '%' : '');
       const big = document.createElement('div'); big.id = 'selBig';
-      big.innerHTML = (imgSrc(b.spriteKey) ? '<img src="' + imgSrc(b.spriteKey) + '">' : '') + '<div class="info">❤ ' + Math.round(b.hp) + ' / ' + b.maxHp + (b.range ? '<br>🎯 مدى ' + b.range : '') + '</div>';
+      big.innerHTML = (imgSrc(b.spriteKey) ? '<img src="' + imgSrc(b.spriteKey) + '">' : '') + '<div class="info">❤ ' + Math.round(b.hp) + ' / ' + b.maxHp + (b.range ? T('<br>🎯 مدى ') + b.range : '') + '</div>';
       document.getElementById('selPanel').appendChild(big);
       const list = b.buildT > 0 ? [] : (PRODUCE[b.type] || []);
       list.forEach(function (t) { const a = actByType(t); if (a) card.appendChild(actBtn(a)); });
       if (!b.buildT && (b.type === 'lab_ground' || b.type === 'lab_air')) {
         const k = b.type === 'lab_air' ? 'air' : 'ground', P = UPG.player[k];
-        title.textContent = b.label + ' — سلاح ' + P.dmg + '/' + UPG_MAX + ' • دروع ' + P.arm + '/' + UPG_MAX;
-        card.appendChild(cmdButton('🔬<div>شاشة الترقية</div>', 'on', function () { openUpg(k); }));
+        title.textContent = b.label + T(' — سلاح ') + P.dmg + '/' + UPG_MAX + T(' • دروع ') + P.arm + '/' + UPG_MAX;
+        card.appendChild(cmdButton(T('🔬<div>شاشة الترقية</div>'), 'on', function () { openUpg(k); }));
       }
       if (b.type === 'command') ACTIONS.filter(function (a) { return a.kind !== 'unit'; }).forEach(function (a) { card.appendChild(actBtn(a)); });
-      card.appendChild(cmdButton('✖<div>إلغاء</div>', '', function () { state.selBld = null; renderConsole(true); }));
+      card.appendChild(cmdButton(T('✖<div>إلغاء</div>'), '', function () { state.selBld = null; renderConsole(true); }));
       return;
     }
-    title.textContent = state.placing ? ('📍 ' + state.placing.label + ' — المس مكان البناء') : 'القائمة الرئيسية — اختر مبنى أو وحدة';
+    title.textContent = state.placing ? ('📍 ' + state.placing.label + T(' — المس مكان البناء')) : T('القائمة الرئيسية — اختر مبنى أو وحدة');
     card.appendChild(actBtn(actByType('harvester')));
     const doneP = function (t) { return state.buildings.some(function (b) { return b.faction === 'player' && b.type === t && !b.buildT; }); };
     ACTIONS.filter(function (a) { return a.kind !== 'unit' && (a.type !== 'lab_ground' || doneP('factory')) && (a.type !== 'lab_air' || doneP('hangar')); }).forEach(function (a) { card.appendChild(actBtn(a)); });
-    if (state.placing) card.appendChild(cmdButton('✖<div>إلغاء البناء</div>', 'atk', function () { state.placing = null; renderConsole(true); }));
+    if (state.placing) card.appendChild(cmdButton(T('✖<div>إلغاء البناء</div>'), 'atk', function () { state.placing = null; renderConsole(true); }));
   }
   // minimap
   const miniCv = document.getElementById('miniCv'), mctx = miniCv ? miniCv.getContext('2d') : null;
@@ -534,7 +543,7 @@
     window.addEventListener('pointerup', function () { miniCv._drag = false; });
   }
   const btnBox = document.getElementById('btnBox');
-  if (btnBox) btnBox.onclick = function () { state.boxMode = !state.boxMode; btnBox.style.borderColor = state.boxMode ? '#3dff7a' : ''; btnBox.style.color = state.boxMode ? '#3dff7a' : ''; showBanner(state.boxMode ? 'اسحب صباعك حوالين الوحدات لتحديدها' : 'وضع التحريك'); };
+  if (btnBox) btnBox.onclick = function () { state.boxMode = !state.boxMode; btnBox.style.borderColor = state.boxMode ? '#3dff7a' : ''; btnBox.style.color = state.boxMode ? '#3dff7a' : ''; showBanner(state.boxMode ? T('اسحب صباعك حوالين الوحدات لتحديدها') : T('وضع التحريك')); };
   renderConsole(true);
 
   const btnBase = document.getElementById('btnBase');
@@ -544,7 +553,7 @@
   if (btnSelectAll) {
     btnSelectAll.onclick = function () {
       state.selectedIds = state.units.filter(function (u) { return u.faction === 'player'; }).map(function (u) { return u.id; });
-      showBanner('تم تحديد ' + state.selectedIds.length + ' وحدة');
+      showBanner(T('تم تحديد ') + state.selectedIds.length + T(' وحدة'));
     };
   }
 
@@ -560,7 +569,7 @@
         u.ty = target.y + (Math.random() - 0.5) * 90;
       }
       state.selectedIds = army.map(function (u) { return u.id; });
-      showBanner('تحرك هجومي شامل نحو العدو');
+      showBanner(T('تحرك هجومي شامل نحو العدو'));
     };
   }
 
@@ -594,7 +603,7 @@
         const x0 = Math.min(bx.x0, bx.x1) + state.camX, x1 = Math.max(bx.x0, bx.x1) + state.camX, y0 = Math.min(bx.y0, bx.y1) + state.camY, y1 = Math.max(bx.y0, bx.y1) + state.camY;
         state.selectedIds = state.units.filter(function (u) { return u.faction === 'player' && u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1; }).map(function (u) { return u.id; });
         state.selBld = null; renderConsole(true);
-        if (state.selectedIds.length) showBanner('تم تحديد ' + state.selectedIds.length + ' وحدة');
+        if (state.selectedIds.length) showBanner(T('تم تحديد ') + state.selectedIds.length + T(' وحدة'));
         return;
       }
     }
@@ -604,11 +613,11 @@
     const wy = e.clientY + state.camY;
     if (state.placing) {
       const act = state.placing;
-      if (state.crystals < act.costC || state.gas < act.costG) { state.placing = null; showBanner('الجواهر أو الغاز غير كافيين'); return; }
+      if (state.crystals < act.costC || state.gas < act.costG) { state.placing = null; showBanner(T('الجواهر أو الغاز غير كافيين')); return; }
       if (act.kind === 'build_refinery') {
         const vent = state.gasVents.find(function (v) { return !v.hasRefinery && v.gasLeft > 0 && Math.hypot(v.x - wx, v.y - wy) < 70; });
-        if (!vent) { showBanner('المس فتحة غاز فاضية'); return; }
-        if (!state.buildings.some(function (b) { return b.faction === 'player' && Math.hypot(b.x - vent.x, b.y - vent.y) < BUILD_RANGE + 80; })) { showBanner('فتحة الغاز بعيدة عن قاعدتك'); return; }
+        if (!vent) { showBanner(T('المس فتحة غاز فاضية')); return; }
+        if (!state.buildings.some(function (b) { return b.faction === 'player' && Math.hypot(b.x - vent.x, b.y - vent.y) < BUILD_RANGE + 80; })) { showBanner(T('فتحة الغاز بعيدة عن قاعدتك')); return; }
         state.crystals -= act.costC; state.gas -= act.costG;
         vent.hasRefinery = true; vent.owner = 'player';
         addBuilding('player', 'refinery', vent.x, vent.y);
@@ -620,7 +629,7 @@
       }
       state.placing = null;
       renderConsole(true);
-      showBanner('جاري بناء ' + act.label + '...');
+      showBanner(T('جاري بناء ') + act.label + '...');
       return;
     }
 
@@ -633,13 +642,13 @@
     if (clickedUnit) {
       state.selBld = null;
       state.selectedIds = [clickedUnit.id];
-      showBanner('تم تحديد: ' + clickedUnit.label);
+      showBanner(T('تم تحديد: ') + clickedUnit.label);
       return;
     }
 
     if (state.selectedIds.length > 0) {
       const selected = state.units.filter(function (u) { return state.selectedIds.includes(u.id) && u.faction === 'player'; });
-      if (!onPlatform(wx, wy) && selected.some(function (u) { return !u.air; })) { showBanner('الوحدات الأرضية لا تمشي في الفضاء'); }
+      if (!onPlatform(wx, wy) && selected.some(function (u) { return !u.air; })) { showBanner(T('الوحدات الأرضية لا تمشي في الفضاء')); }
       selected.forEach(function (u, idx) {
         if (!u.air && !onPlatform(wx, wy)) return;
         const a = (idx / Math.max(1, selected.length)) * Math.PI * 2;
@@ -723,7 +732,7 @@
       if (b.buildT > 0) {
         b.build += dt / b.buildT;
         b.hp = Math.min(b.maxHp, Math.round(b.maxHp * (0.1 + 0.9 * b.build)));
-        if (b.build >= 1) { b.buildT = 0; b.build = 1; b.hp = b.maxHp; if (b.faction === 'player') showBanner('اكتمل بناء ' + b.label); }
+        if (b.build >= 1) { b.buildT = 0; b.build = 1; b.hp = b.maxHp; if (b.faction === 'player') showBanner(T('اكتمل بناء ') + b.label); }
       }
     }
     const eCmdAI = state.buildings.find(function (b) { return b.faction === 'enemy' && b.type === 'command'; });
@@ -739,7 +748,7 @@
     }
     if (RACE.enemy === 'human' && eCmdAI && !state._eLabs) { state._eLabs = true; state.enemyPlan.push([300, 'lab_ground'], [380, 'lab_air']); state.enemyPlan.sort(function (a, b) { return a[0] - b[0]; }); }
     if (RACE.enemy === 'human' && state.time > 420) { for (const k of ['ground', 'air']) { const t = 'lab_' + k; const E = UPG.enemy[k], n = E.dmg + E.arm; const nt = 420 + 110 * n + (k === 'air' ? 60 : 0); if (n < UPG_MAX * 2 && state.time >= nt && state.buildings.some(function (b) { return b.faction === 'enemy' && b.type === t && !b.buildT; })) { if (E.dmg <= E.arm) E.dmg++; else E.arm++; } } }
-    if (!state.warned && state.time >= FIRST_ATTACK - 20) { state.warned = true; showBanner('⚠ العدو يستعد للهجوم!'); }
+    if (!state.warned && state.time >= FIRST_ATTACK - 20) { state.warned = true; showBanner(T('⚠ العدو يستعد للهجوم!')); }
     // Controlled enemy production (capped at 6 active enemy units so player can build & counter)
     const enemyCmd = state.buildings.find(function (b) { return b.faction === 'enemy'; });
     const activeEnemies = state.units.filter(function (u) { return u.faction === 'enemy'; });
@@ -877,8 +886,8 @@
 
     const playerHasCmd = state.buildings.some(function (b) { return b.faction === 'player' && b.type === 'command'; });
     const enemyHasCmd = state.buildings.some(function (b) { return b.faction === 'enemy' && b.type === 'command'; });
-    if (!enemyHasCmd) state.gameOver = 'انتصار! تم تدمير قاعدة العدو — انقر لإعادة اللعب';
-    else if (!playerHasCmd) state.gameOver = 'سقطت قاعدتك — انقر لإعادة المحاولة';
+    if (!enemyHasCmd) state.gameOver = T('انتصار! تم تدمير قاعدة العدو — انقر لإعادة اللعب');
+    else if (!playerHasCmd) state.gameOver = T('سقطت قاعدتك — انقر لإعادة المحاولة');
 
     const cEl = document.getElementById('crystals');
     const gEl = document.getElementById('gas');
@@ -1484,14 +1493,14 @@
     setRace(r); initMatch(); renderConsole(true);
     const ov = document.getElementById('raceOv'); if (ov) ov.remove();
     state.paused = false;
-    setTimeout(function () { showBanner('أول هجوم للعدو بعد 3 دقائق — ابنِ قاعدتك!'); }, 600);
+    setTimeout(function () { showBanner(T('أول هجوم للعدو بعد 3 دقائق — ابنِ قاعدتك!')); }, 600);
   }
   (function raceMenu() {
     const ov = document.createElement('div'); ov.id = 'raceOv';
-    ov.innerHTML = '<div class="rbox"><h2>اختر جيشك</h2><div class="rrow">' +
-      '<button data-r="human"><img src="assets/player_command.png"><b>البشر</b><span>دبابات • مدفعية • طائرات</span></button>' +
-      '<button data-r="organic"><img src="assets/org_command.png"><b>العضويون</b><span>وحوش • مخلوقات حصار • مقاتلات حية</span></button>' +
-      '</div><p>العدو سيقاتل بالجيش الآخر</p></div>';
+    ov.innerHTML = T('<div class="rbox"><h2>اختر جيشك</h2><div class="rrow">') +
+      T('<button data-r="human"><img src="assets/player_command.png"><b>البشر</b><span>دبابات • مدفعية • طائرات</span></button>') +
+      T('<button data-r="organic"><img src="assets/org_command.png"><b>العضويون</b><span>وحوش • مخلوقات حصار • مقاتلات حية</span></button>') +
+      T('</div><p>العدو سيقاتل بالجيش الآخر</p></div>');
     document.body.appendChild(ov);
     ov.querySelectorAll('button').forEach(function (b) { b.onclick = function () { pickRace(b.dataset.r); }; });
   })();
