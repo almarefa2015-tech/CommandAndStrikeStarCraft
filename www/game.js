@@ -44,6 +44,7 @@
     'player_bomber',
     'player_zeppelin',
     'player_marine', 'enemy_marine',
+    'player_lab_ground', 'player_lab_air', 'enemy_lab_ground', 'enemy_lab_air',
     'enemy_command',
     'enemy_factory',
     'enemy_turret',
@@ -72,7 +73,10 @@
   const MC = 40 * S, MW = 60, MH = 35;
   function onPlatform(x, y) { const cx = Math.floor(x / MC), cy = Math.floor(y / MC); if (cx < 0 || cy < 0 || cx >= MW || cy >= MH) return false; return MASK.charCodeAt(cy * MW + cx) === 49; }
   function areaOnPlatform(x, y, r) { return onPlatform(x, y) && onPlatform(x - r, y) && onPlatform(x + r, y) && onPlatform(x, y - r * 0.6) && onPlatform(x, y + r * 0.6); }
-  const BUILD_TIME = { refinery: 8, turret: 7, factory: 12, hangar: 14, command: 20 };
+  const BUILD_TIME = { refinery: 8, turret: 7, factory: 12, hangar: 14, command: 20, lab_ground: 13, lab_air: 15 };
+  const UPG = { player: { ground: 0, air: 0 }, enemy: { ground: 0, air: 0 } };
+  const UPG_MAX = 3;
+  function upMul(f, air) { return 1 + 0.15 * UPG[f][air ? 'air' : 'ground']; }
   const BUILD_RANGE = 380; // how far from your own buildings you may place a new one
   function canPlace(faction, type, x, y) {
     const r = type === 'turret' ? 34 : 50;
@@ -199,6 +203,8 @@
       factory:  { hp: 1250, radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_factory',  label: 'مصنع المركبات',  weapon: 'none' },
       hangar:   { hp: 1150, radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_hangar',   label: 'الحظيرة الجوية', weapon: 'none' },
       refinery: { hp: 1050, radius: 46, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_refinery', label: 'مصفاة الغاز',    weapon: 'none' },
+      lab_ground: { hp: 1000, radius: 48, range: 0, dmg: 0, cd: 1.0, sprite: faction + '_lab_ground', label: 'مركز الترقية البري', weapon: 'none' },
+      lab_air:  { hp: 1000, radius: 48, range: 0,   dmg: 0,  cd: 1.0,  sprite: faction + '_lab_air',  label: 'مركز الترقية الجوي', weapon: 'none' },
       turret:   { hp: 920,  radius: 34, range: 310, dmg: 28, cd: 0.72, sprite: faction + '_turret',   label: 'برج صواريخ',     weapon: 'missile' }
     };
     const s = specs[type] || specs.turret;
@@ -237,6 +243,7 @@
       radius: s.radius, air: s.air,
       spriteKey: s.sprite, label: s.label, weapon: s.weapon
     });
+    { const nu = state.units[state.units.length - 1]; const hm = 1 + 0.10 * UPG[faction][nu.air ? 'air' : 'ground']; nu.maxHp = Math.round(nu.maxHp * hm); nu.hp = nu.maxHp; }
     { const nu = state.units[state.units.length - 1]; nu.spriteKey = spriteFor(faction, type); nu.label = labelFor(faction, type, nu.label); }
   }
 
@@ -291,6 +298,7 @@
     addBuilding('enemy', 'command', 1850 * S, 720 * S);
     addUnit('enemy', 'harvester', 1800 * S, 800 * S);
     state.placing = null;
+    UPG.player.ground = UPG.player.air = UPG.enemy.ground = UPG.enemy.air = 0; state._eLabs = false;
     state.enemyPlan = [[20, 'refinery'], [45, 'factory'], [75, 'turret'], [110, 'hangar'], [150, 'turret'], [200, 'turret'], [260, 'factory']];
 
     centerOnPlayerBase();
@@ -301,6 +309,8 @@
     { label: 'برج صواريخ',         costC: 110, costG: 30,  kind: 'build', type: 'turret' },
     { label: 'مصنع مركبات',        costC: 180, costG: 60,  kind: 'build', type: 'factory' },
     { label: 'حظيرة جوية',         costC: 220, costG: 90,  kind: 'build', type: 'hangar' },
+    { label: 'مركز الترقية البري', costC: 160, costG: 80,  kind: 'build', type: 'lab_ground' },
+    { label: 'مركز الترقية الجوي', costC: 200, costG: 100, kind: 'build', type: 'lab_air' },
     { label: 'حاصد موارد',         costC: 75,  costG: 15,  kind: 'unit',  type: 'harvester' },
     { label: 'جندي مشاة',          costC: 55,  costG: 0,   kind: 'unit',  type: 'marine' },
     { label: 'دبابة قتالية',       costC: 130, costG: 35,  kind: 'unit',  type: 'tank' },
@@ -350,7 +360,7 @@
       const busy = mine.find(function (b) { return b.buildT > 0; });
       if (busy) { showBanner('انتظر حتى يكتمل بناء ' + busy.label + ' (' + Math.round(busy.build * 100) + '%)'); return; }
       const done = function (t) { return mine.some(function (b) { return b.type === t && !b.buildT; }); };
-      const NEED = { factory: ['refinery', 'مصفاة الغاز'], hangar: ['factory', 'مصنع المركبات'], turret: ['refinery', 'مصفاة الغاز'] };
+      const NEED = { factory: ['refinery', 'مصفاة الغاز'], hangar: ['factory', 'مصنع المركبات'], turret: ['refinery', 'مصفاة الغاز'], lab_ground: ['factory', 'مصنع المركبات'], lab_air: ['hangar', 'الحظيرة الجوية'] };
       const need = act.type && NEED[act.type];
       if (need && !done(need[0])) { showBanner('ابنِ ' + need[1] + ' أولاً'); return; }
       state.placing = act;
@@ -444,13 +454,25 @@
       document.getElementById('selPanel').appendChild(big);
       const list = b.buildT > 0 ? [] : (PRODUCE[b.type] || []);
       list.forEach(function (t) { const a = actByType(t); if (a) card.appendChild(actBtn(a)); });
+      if (!b.buildT && (b.type === 'lab_ground' || b.type === 'lab_air')) {
+        const k = b.type === 'lab_air' ? 'air' : 'ground', lv = UPG.player[k];
+        title.textContent = b.label + ' — المستوى ' + lv + ' / ' + UPG_MAX;
+        if (lv >= UPG_MAX) card.appendChild(cmdButton('⭐<div>أقصى مستوى</div>', 'lock', function () {}));
+        else { const cC = 150 * (lv + 1), cG = 100 * (lv + 1);
+          card.appendChild(cmdButton('⬆<div>' + (k === 'air' ? 'ترقية الطيران' : 'ترقية القوات البرية') + ' ' + (lv + 1) + '</div><div class="c">💎' + cC + ' 🟢' + cG + '</div><div class="c">+15% ضرر +10% دروع</div>', (state.crystals < cC || state.gas < cG) ? 'lock' : '', function () {
+            if (state.crystals < cC || state.gas < cG) { showBanner('الجواهر أو الغاز غير كافيين'); return; }
+            state.crystals -= cC; state.gas -= cG; UPG.player[k]++;
+            state.units.forEach(function (u) { if (u.faction === 'player' && !!u.air === (k === 'air')) { const r = (1 + 0.10 * UPG.player[k]) / (1 + 0.10 * (UPG.player[k] - 1)); u.maxHp = Math.round(u.maxHp * r); u.hp = Math.min(u.maxHp, u.hp * r); } });
+            showBanner('✅ تمت ' + (k === 'air' ? 'ترقية الطيران' : 'ترقية القوات البرية') + ' للمستوى ' + UPG.player[k]); renderConsole(true); })); }
+      }
       if (b.type === 'command') ACTIONS.filter(function (a) { return a.kind !== 'unit'; }).forEach(function (a) { card.appendChild(actBtn(a)); });
       card.appendChild(cmdButton('✖<div>إلغاء</div>', '', function () { state.selBld = null; renderConsole(true); }));
       return;
     }
     title.textContent = state.placing ? ('📍 ' + state.placing.label + ' — المس مكان البناء') : 'القائمة الرئيسية — اختر مبنى أو وحدة';
-    ACTIONS.filter(function (a) { return a.kind !== 'unit'; }).forEach(function (a) { card.appendChild(actBtn(a)); });
     card.appendChild(actBtn(actByType('harvester')));
+    const doneP = function (t) { return state.buildings.some(function (b) { return b.faction === 'player' && b.type === t && !b.buildT; }); };
+    ACTIONS.filter(function (a) { return a.kind !== 'unit' && (a.type !== 'lab_ground' || doneP('factory')) && (a.type !== 'lab_air' || doneP('hangar')); }).forEach(function (a) { card.appendChild(actBtn(a)); });
     if (state.placing) card.appendChild(cmdButton('✖<div>إلغاء البناء</div>', 'atk', function () { state.placing = null; renderConsole(true); }));
   }
   // minimap
@@ -593,7 +615,7 @@
 
   function fireWeapon(attacker, target) {
     const elev = getElevationBonus(attacker.x, attacker.y);
-    const dmg = attacker.dmg * elev;
+    const dmg = attacker.dmg * elev * (attacker.speed !== undefined ? upMul(attacker.faction, attacker.air) : 1);
     attacker.angle = Math.atan2(target.y - attacker.y, target.x - attacker.x);
 
     if (attacker.weapon === 'bomb_drop') {
@@ -678,6 +700,8 @@
         if (sp) addBuilding('enemy', t, sp.x, sp.y);
       }
     }
+    if (RACE.enemy === 'human' && eCmdAI && !state._eLabs) { state._eLabs = true; state.enemyPlan.push([300, 'lab_ground'], [380, 'lab_air']); state.enemyPlan.sort(function (a, b) { return a[0] - b[0]; }); }
+    if (RACE.enemy === 'human' && state.time > 420) { for (const k of ['ground', 'air']) { const t = 'lab_' + k; const nt = 420 + 150 * UPG.enemy[k] + (k === 'air' ? 60 : 0); if (UPG.enemy[k] < UPG_MAX && state.time >= nt && state.buildings.some(function (b) { return b.faction === 'enemy' && b.type === t && !b.buildT; })) UPG.enemy[k]++; } }
     if (!state.warned && state.time >= FIRST_ATTACK - 20) { state.warned = true; showBanner('⚠ العدو يستعد للهجوم!'); }
     // Controlled enemy production (capped at 6 active enemy units so player can build & counter)
     const enemyCmd = state.buildings.find(function (b) { return b.faction === 'enemy'; });
