@@ -43,6 +43,7 @@
     'player_fighter',
     'player_bomber',
     'player_zeppelin',
+    'player_marine', 'enemy_marine',
     'enemy_command',
     'enemy_factory',
     'enemy_turret',
@@ -106,7 +107,7 @@
   function labelFor(faction, type, def) { return RACE[faction] === 'organic' ? (ORG_LABEL[type] || def) : def; }
   const FIRST_ATTACK = 180; // seconds before the first enemy wave
   // which way each sprite faces in its picture (L = left, R = right)
-  const FACING = { player_artillery: 'R', enemy_tank: 'R', enemy_artillery: 'R', org_raptor: 'R', org_harvester: 'R', org_flyer: 'R', orgE_armored: 'R', orgE_flyer: 'R' };
+  const FACING = { player_artillery: 'R', player_marine: 'R', enemy_marine: 'R', enemy_artillery: 'R', org_raptor: 'R', org_harvester: 'R', org_flyer: 'R', orgE_armored: 'R', orgE_flyer: 'R' };
   const sprites = {};
   const EXTS = ['png', 'webp', 'jpg'];
 
@@ -218,6 +219,7 @@
   function addUnit(faction, type, x, y) {
     const specs = {
       harvester: { hp: 360, speed: 102, range: 0,   dmg: 0,  cd: 1.0,  radius: 22, air: false, sprite: faction + '_harvester', label: 'حاصد موارد',        weapon: 'none' },
+      marine:    { hp: 230, speed: 96,  range: 190, dmg: 13, cd: 0.45, radius: 16, air: false, sprite: faction + '_marine',    label: 'جندي مشاة',         weapon: 'bullets' },
       tank:      { hp: 580, speed: 112, range: 225, dmg: 30, cd: 0.75, radius: 26, air: false, sprite: faction + '_tank',      label: 'دبابة قتالية',      weapon: 'bullets' },
       artillery: { hp: 410, speed: 80,  range: 375, dmg: 54, cd: 1.65, radius: 26, air: false, sprite: faction + '_artillery', label: 'قاذفة صواريخ',      weapon: 'missile' },
       fighter:   { hp: 340, speed: 175, range: 245, dmg: 24, cd: 0.55, radius: 24, air: true,  sprite: faction + '_fighter',   label: 'مقاتلة جوية',       weapon: 'bullets' },
@@ -300,6 +302,7 @@
     { label: 'مصنع مركبات',        costC: 180, costG: 60,  kind: 'build', type: 'factory' },
     { label: 'حظيرة جوية',         costC: 220, costG: 90,  kind: 'build', type: 'hangar' },
     { label: 'حاصد موارد',         costC: 75,  costG: 15,  kind: 'unit',  type: 'harvester' },
+    { label: 'جندي مشاة',          costC: 55,  costG: 0,   kind: 'unit',  type: 'marine' },
     { label: 'دبابة قتالية',       costC: 130, costG: 35,  kind: 'unit',  type: 'tank' },
     { label: 'قاذفة صواريخ',       costC: 190, costG: 65,  kind: 'unit',  type: 'artillery' },
     { label: 'مقاتلة جوية',        costC: 150, costG: 45,  kind: 'unit',  type: 'fighter' },
@@ -396,7 +399,7 @@
 
   // ===================== StarCraft-style console =====================
   state.selBld = null; state.boxMode = false; state.box = null;
-  const PRODUCE_H = { command: ['harvester'], factory: ['tank', 'artillery'], hangar: ['fighter', 'bomber', 'zeppelin'] };
+  const PRODUCE_H = { command: ['harvester'], factory: ['marine', 'tank', 'artillery'], hangar: ['fighter', 'bomber', 'zeppelin'] };
   const PRODUCE_O = { command: ['harvester'], factory: ['tank', 'armored', 'artillery'], hangar: ['fighter'] };
   const PRODUCE = new Proxy({}, { get: function (o, k) { return (RACE.player === 'organic' ? PRODUCE_O : PRODUCE_H)[k]; } });
   const actByType = function (t) { return ACTIONS.find(function (a) { return a.type === t; }); };
@@ -687,7 +690,7 @@
         const eReady = state.buildings.filter(function (b) { return b.faction === 'enemy' && !b.buildT; });
         const pool = [];
         const eOrg = RACE.enemy === 'organic';
-        if (eReady.some(function (b) { return b.type === 'factory'; })) { if (eOrg) pool.push('tank', 'tank', 'armored', 'artillery'); else pool.push('tank', 'tank', 'artillery'); }
+        if (eReady.some(function (b) { return b.type === 'factory'; })) { if (eOrg) pool.push('tank', 'tank', 'armored', 'artillery'); else pool.push('marine', 'marine', 'tank', 'tank', 'artillery'); }
         if (eReady.some(function (b) { return b.type === 'hangar'; })) { if (eOrg) pool.push('fighter', 'fighter'); else pool.push('fighter', 'zeppelin', 'bomber'); }
         if (pool.length) {
           const pick = pool[Math.floor(Math.random() * pool.length)];
@@ -1127,7 +1130,7 @@
 
   function drawUnitVector(u) {
     const img = sprites[u.spriteKey];
-    const sz = u.type === 'zeppelin' ? 104 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 82 : 68);
+    const sz = u.type === 'zeppelin' ? 104 : (u.type === 'marine' ? 50 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 82 : 68));
     if (img && img.loaded) {
       const k = sz / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height);
       const w = (img.naturalWidth || img.width) * k * 1.15, h = (img.naturalHeight || img.height) * k * 1.15;
@@ -1334,7 +1337,7 @@
 
     const orderedUnits = state.units.slice().sort(function (a, b) { return (a.air ? 1 : 0) - (b.air ? 1 : 0); });
     for (const u of orderedUnits) {
-      const sz = u.type === 'zeppelin' ? 104 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 82 : 68);
+      const sz = u.type === 'zeppelin' ? 104 : (u.type === 'marine' ? 50 : (u.type === 'bomber' || u.type === 'tank' || u.type === 'artillery' ? 82 : 68));
       if (state.selectedIds.includes(u.id)) {
         ctx.strokeStyle = '#3dff7a';
         ctx.lineWidth = 2.5;
