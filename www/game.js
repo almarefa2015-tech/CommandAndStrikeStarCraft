@@ -55,6 +55,32 @@
     'enemy_bomber'
   ];
 
+  // walkable platform mask (60x35 cells of 40px) traced from the map picture
+  const MASK = '000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111000000000000000000000000000000000000000000000000000011111111110000000000000000000000000000000000000000000001111111111111111100000000000000000000000000000000000000000011111111111111111111000000000000000000000000000000000001111111111111111111111111100000000000000000000000000000000011111111111111111111111111110000000000000000000000000000000011111111111111111111111111111010000000000000000000000000000111111111111111111111111111111111000000000000110000000000000111111111111111111111111111111111000000000001110000000001101111111111111111111111111111111111101100000011110000000011111111111111111111111111111111111111111111000111110000000011111111111111111111111111111111111111111111111111110000000111111111111111111111111111111111111111111111111111110000011111111111111111111111111111111111111111111111111111100000111111111111111111111111111111111111111111111111111111000000111111111111111111111111111111111111111111111111101111000000111111111111111111111111111111111111111111111111000110000000011111111111111111111111111111111111111111111110000000000000001111111111111111111111111111111111111111111100000000000000000111111111111111111111111111111111111111110000000000000000000001111111111111111111111111111111111111000000000000000000000000111111111111111111111111111111111100000000000000000000000000011111111111111111111111111111000000000000000000000000000000000111111111111111111111111110000000000000000000000000000000000011111111111111111111111100000000000000000000000000000000000001100111111111111111111000000000000000000000000000000000000000000001111111111111111000000000000000000000000000000000000000000000111111111111111100000000000000000000000000000000000000000000001111111111111000000000000000000000000000000000000000000000000011111111100000000000000000000000000000000000000000000000000001101110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000';
+  const MC = 40, MW = 60, MH = 35;
+  function onPlatform(x, y) { const cx = Math.floor(x / MC), cy = Math.floor(y / MC); if (cx < 0 || cy < 0 || cx >= MW || cy >= MH) return false; return MASK.charCodeAt(cy * MW + cx) === 49; }
+  function areaOnPlatform(x, y, r) { return onPlatform(x, y) && onPlatform(x - r, y) && onPlatform(x + r, y) && onPlatform(x, y - r * 0.6) && onPlatform(x, y + r * 0.6); }
+  const BUILD_TIME = { refinery: 8, turret: 7, factory: 12, hangar: 14, command: 20 };
+  const BUILD_RANGE = 330; // how far from your own buildings you may place a new one
+  function canPlace(faction, type, x, y) {
+    const r = type === 'turret' ? 34 : 50;
+    if (!areaOnPlatform(x, y, r)) return 'هذا المكان خارج المنصة';
+    const own = state.buildings.filter(function (b) { return b.faction === faction; });
+    if (!own.some(function (b) { return Math.hypot(b.x - x, b.y - y) < BUILD_RANGE; })) return 'ابنِ قريباً من مبانيك';
+    if (state.buildings.some(function (b) { return Math.hypot(b.x - x, b.y - y) < b.radius + r + 6; })) return 'المكان مشغول بمبنى آخر';
+    if (type !== 'refinery' && state.crystalNodes.concat(state.gasVents).some(function (n) { return Math.hypot(n.x - x, n.y - y) < r + 34; })) return 'المكان مشغول بالموارد';
+    return null;
+  }
+  function findSpot(faction, type, near) {
+    for (let ring = 120; ring < 420; ring += 30) {
+      for (let k = 0; k < 16; k++) {
+        const a = k / 16 * Math.PI * 2 + ring;
+        const x = near.x + Math.cos(a) * ring, y = near.y + Math.sin(a) * ring * 0.75;
+        if (!canPlace(faction, type, x, y)) return { x: x, y: y };
+      }
+    }
+    return null;
+  }
   const FIRST_ATTACK = 180; // seconds before the first enemy wave
   // which way each sprite faces in its picture (L = left, R = right)
   const FACING = { player_artillery: 'R', enemy_tank: 'R', enemy_artillery: 'R' };
@@ -157,8 +183,12 @@
       hp: s.hp, maxHp: s.hp,
       radius: s.radius, range: s.range, dmg: s.dmg, cd: s.cd, timer: 0,
       angle: faction === 'player' ? 0 : Math.PI,
-      spriteKey: s.sprite, label: s.label, weapon: s.weapon
+      spriteKey: s.sprite, label: s.label, weapon: s.weapon,
+      build: 0, buildT: 0
     });
+    const nb = state.buildings[state.buildings.length - 1];
+    if (state.time > 0.5 && BUILD_TIME[type]) { nb.buildT = BUILD_TIME[type]; nb.build = 0; nb.hp = Math.round(nb.maxHp * 0.1); }
+    return nb;
   }
 
   function addUnit(faction, type, x, y) {
@@ -184,18 +214,18 @@
 
   function initResources() {
     state.crystalNodes = [
-      { id: uid(), x: 260,  y: 470,  amount: 2600 },
-      { id: uid(), x: 320,  y: 530,  amount: 2600 },
-      { id: uid(), x: 1160, y: 680,  amount: 3400 },
-      { id: uid(), x: 1240, y: 740,  amount: 3400 },
-      { id: uid(), x: 2080, y: 920,  amount: 2600 },
-      { id: uid(), x: 2140, y: 990,  amount: 2600 }
+      { id: uid(), x: 380,  y: 950,  amount: 2600 },
+      { id: uid(), x: 470,  y: 960,  amount: 2600 },
+      { id: uid(), x: 1150, y: 780,  amount: 3400 },
+      { id: uid(), x: 1230, y: 840,  amount: 3400 },
+      { id: uid(), x: 2050, y: 560,  amount: 2600 },
+      { id: uid(), x: 2100, y: 620,  amount: 2600 }
     ];
 
     state.gasVents = [
-      { id: uid(), x: 540,  y: 500, gasLeft: 2800, hasRefinery: false, owner: null },
-      { id: uid(), x: 1200, y: 560, gasLeft: 3600, hasRefinery: false, owner: null },
-      { id: uid(), x: 1840, y: 900, gasLeft: 2800, hasRefinery: false, owner: null }
+      { id: uid(), x: 700,  y: 920, gasLeft: 2800, hasRefinery: false, owner: null },
+      { id: uid(), x: 1250, y: 640, gasLeft: 3600, hasRefinery: false, owner: null },
+      { id: uid(), x: 1720, y: 600, gasLeft: 2800, hasRefinery: false, owner: null }
     ];
   }
 
@@ -226,27 +256,13 @@
 
     initResources();
 
-    // Player starting base & army
-    addBuilding('player', 'command', 420, 340);
-    addBuilding('player', 'factory', 620, 290);
-    addBuilding('player', 'hangar', 310, 230);
-    addBuilding('player', 'turret', 580, 460);
-    addUnit('player', 'harvester', 450, 460);
-    addUnit('player', 'harvester', 500, 480);
-    addUnit('player', 'tank', 640, 430);
-    addUnit('player', 'tank', 700, 460);
-    addUnit('player', 'fighter', 580, 380);
-
-    // Enemy starting base & balanced patrol
-    addBuilding('enemy', 'command', 1940, 1020);
-    addBuilding('enemy', 'factory', 1760, 1080);
-    addBuilding('enemy', 'refinery', 1840, 900);
-    addBuilding('enemy', 'turret', 1650, 960);
-    const enemyVent = state.gasVents.find(function (v) { return Math.hypot(v.x - 1840, v.y - 900) < 60; });
-    if (enemyVent) { enemyVent.hasRefinery = true; enemyVent.owner = 'enemy'; }
-
-    addUnit('enemy', 'tank', 1760, 1000);
-    addUnit('enemy', 'fighter', 1820, 960);
+    // Each side starts with only its command centre and one harvester (build everything yourself)
+    addBuilding('player', 'command', 520, 800);
+    addUnit('player', 'harvester', 600, 900);
+    addBuilding('enemy', 'command', 1900, 640);
+    addUnit('enemy', 'harvester', 1850, 760);
+    state.placing = null;
+    state.enemyPlan = [[20, 'refinery'], [45, 'factory'], [75, 'turret'], [110, 'hangar'], [150, 'turret'], [200, 'turret'], [260, 'factory']];
 
     centerOnPlayerBase();
   }
@@ -283,24 +299,16 @@
       return;
     }
 
-    if (act.kind === 'build_refinery') {
-      const freeVent = state.gasVents.find(function (v) { return !v.hasRefinery && v.gasLeft > 0; });
-      if (!freeVent) {
-        showBanner('لا توجد فتحة غاز فارغة متاحة حالياً');
-        return;
-      }
-      state.crystals -= act.costC;
-      freeVent.hasRefinery = true;
-      freeVent.owner = 'player';
-      addBuilding('player', 'refinery', freeVent.x, freeVent.y);
-      showBanner('تم تركيب مصفاة الغاز فوق الفتحة');
+    if (act.kind === 'build_refinery' || act.kind === 'build') {
+      state.placing = act;
+      showBanner(act.kind === 'build_refinery' ? 'المس فتحة غاز قريبة من قاعدتك' : 'المس مكاناً على المنصة قريباً من مبانيك');
       return;
     }
 
     const cmd = state.buildings.find(function (b) { return b.faction === 'player'; });
     if (!cmd) return;
 
-    if (act.kind === 'build') {
+    if (false) {
       if (act.type === 'factory' && state.buildings.some(function (b) { return b.faction === 'player' && b.type === 'factory'; })) {
         showBanner('مصنع المركبات مبني بالفعل');
         return;
@@ -318,12 +326,18 @@
       showBanner('تم بناء ' + act.label);
     } else {
       const isAir = ['fighter', 'bomber', 'zeppelin'].includes(act.type);
+      if (!isAir && act.type !== 'harvester' && !state.buildings.some(function (b) { return b.faction === 'player' && b.type === 'factory' && !b.buildT; })) {
+        showBanner('ابنِ مصنع مركبات أولاً');
+        return;
+      }
       if (isAir && !state.buildings.some(function (b) { return b.faction === 'player' && b.type === 'hangar'; })) {
         showBanner('ابنِ حظيرة جوية أولاً');
         return;
       }
       state.crystals -= act.costC;
       state.gas -= act.costG;
+      const ready = state.buildings.filter(function (b) { return b.faction === 'player' && !b.buildT; });
+      if (isAir && !ready.some(function (b) { return b.type === 'hangar'; })) { state.crystals += act.costC; state.gas += act.costG; showBanner('الحظيرة الجوية لسه بتتبني'); return; }
       const sp = getSpawnPoint('player', isAir);
       addUnit('player', act.type, sp.x, sp.y);
       showBanner('تم تجهيز ' + act.label);
@@ -397,6 +411,26 @@
 
     const wx = e.clientX + state.camX;
     const wy = e.clientY + state.camY;
+    if (state.placing) {
+      const act = state.placing;
+      if (state.crystals < act.costC || state.gas < act.costG) { state.placing = null; showBanner('الجواهر أو الغاز غير كافيين'); return; }
+      if (act.kind === 'build_refinery') {
+        const vent = state.gasVents.find(function (v) { return !v.hasRefinery && v.gasLeft > 0 && Math.hypot(v.x - wx, v.y - wy) < 70; });
+        if (!vent) { showBanner('المس فتحة غاز فاضية'); return; }
+        if (!state.buildings.some(function (b) { return b.faction === 'player' && Math.hypot(b.x - vent.x, b.y - vent.y) < BUILD_RANGE + 80; })) { showBanner('فتحة الغاز بعيدة عن قاعدتك'); return; }
+        state.crystals -= act.costC; state.gas -= act.costG;
+        vent.hasRefinery = true; vent.owner = 'player';
+        addBuilding('player', 'refinery', vent.x, vent.y);
+      } else {
+        const why = canPlace('player', act.type, wx, wy);
+        if (why) { showBanner(why); return; }
+        state.crystals -= act.costC; state.gas -= act.costG;
+        addBuilding('player', act.type, wx, wy);
+      }
+      state.placing = null;
+      showBanner('جاري بناء ' + act.label + '...');
+      return;
+    }
 
     const clickedUnit = state.units.find(function (u) {
       return u.faction === 'player' && Math.hypot(u.x - wx, u.y - wy) <= u.radius + 14;
@@ -409,7 +443,9 @@
 
     if (state.selectedIds.length > 0) {
       const selected = state.units.filter(function (u) { return state.selectedIds.includes(u.id) && u.faction === 'player'; });
+      if (!onPlatform(wx, wy) && selected.some(function (u) { return !u.air; })) { showBanner('الوحدات الأرضية لا تمشي في الفضاء'); }
       selected.forEach(function (u, idx) {
+        if (!u.air && !onPlatform(wx, wy)) return;
         const a = (idx / Math.max(1, selected.length)) * Math.PI * 2;
         const r = selected.length > 1 ? 34 : 0;
         u.tx = Math.max(60, Math.min(WORLD_W - 60, wx + Math.cos(a) * r));
@@ -486,6 +522,24 @@
       }
     }
 
+    for (const b of state.buildings) {
+      if (b.buildT > 0) {
+        b.build += dt / b.buildT;
+        b.hp = Math.min(b.maxHp, Math.round(b.maxHp * (0.1 + 0.9 * b.build)));
+        if (b.build >= 1) { b.buildT = 0; b.build = 1; b.hp = b.maxHp; if (b.faction === 'player') showBanner('اكتمل بناء ' + b.label); }
+      }
+    }
+    const eCmdAI = state.buildings.find(function (b) { return b.faction === 'enemy' && b.type === 'command'; });
+    if (eCmdAI && state.enemyPlan && state.enemyPlan.length && state.time >= state.enemyPlan[0][0]) {
+      const t = state.enemyPlan.shift()[1];
+      if (t === 'refinery') {
+        const v = state.gasVents.filter(function (v) { return !v.hasRefinery; }).sort(function (a, b) { return Math.hypot(a.x - eCmdAI.x, a.y - eCmdAI.y) - Math.hypot(b.x - eCmdAI.x, b.y - eCmdAI.y); })[0];
+        if (v && Math.hypot(v.x - eCmdAI.x, v.y - eCmdAI.y) < 600) { v.hasRefinery = true; v.owner = 'enemy'; addBuilding('enemy', 'refinery', v.x, v.y); }
+      } else {
+        const sp = findSpot('enemy', t, eCmdAI);
+        if (sp) addBuilding('enemy', t, sp.x, sp.y);
+      }
+    }
     if (!state.warned && state.time >= FIRST_ATTACK - 20) { state.warned = true; showBanner('⚠ العدو يستعد للهجوم!'); }
     // Controlled enemy production (capped at 6 active enemy units so player can build & counter)
     const enemyCmd = state.buildings.find(function (b) { return b.faction === 'enemy'; });
@@ -495,10 +549,15 @@
       state.enemySpawnTimer += dt;
       if (state.enemySpawnTimer >= 16.0 && activeEnemies.length < 6) {
         state.enemySpawnTimer = 0;
-        const pool = ['tank', 'fighter', 'zeppelin'];
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        const sp = getSpawnPoint('enemy', pick === 'fighter' || pick === 'zeppelin');
-        addUnit('enemy', pick, sp.x, sp.y);
+        const eReady = state.buildings.filter(function (b) { return b.faction === 'enemy' && !b.buildT; });
+        const pool = [];
+        if (eReady.some(function (b) { return b.type === 'factory'; })) pool.push('tank', 'tank', 'artillery');
+        if (eReady.some(function (b) { return b.type === 'hangar'; })) pool.push('fighter', 'zeppelin', 'bomber');
+        if (pool.length) {
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          const sp = getSpawnPoint('enemy', pick === 'fighter' || pick === 'zeppelin' || pick === 'bomber');
+          addUnit('enemy', pick, sp.x, sp.y);
+        }
       }
 
       state.enemyWaveTimer += dt;
@@ -541,7 +600,7 @@
 
     for (const b of state.buildings) {
       b.timer = Math.max(0, b.timer - dt);
-      if (b.dmg > 0 && b.timer <= 0) {
+      if (b.dmg > 0 && b.timer <= 0 && !b.buildT) {
         const target = state.units.find(function (u) { return u.faction !== b.faction && Math.hypot(u.x - b.x, u.y - b.y) <= b.range; });
         if (target) {
           b.timer = b.cd;
@@ -1077,16 +1136,7 @@
     const mapImg = sprites.map;
     if (mapImg && mapImg.loaded) {
       ctx.drawImage(mapImg, 0, 0, WORLD_W, WORLD_H);
-      for (const hg of HIGH_GROUNDS) {
-        ctx.strokeStyle = 'rgba(103, 232, 249, 0.25)';
-        ctx.setLineDash([8, 6]);
-        ctx.strokeRect(hg.x, hg.y, hg.w, hg.h);
-        ctx.setLineDash([]);
-      }
-      for (const r of RAMPS) {
-        ctx.fillStyle = 'rgba(255, 215, 120, 0.12)';
-        ctx.fillRect(r.x, r.y, r.w, r.h);
-      }
+
     } else {
       drawProceduralMap();
     }
@@ -1108,8 +1158,35 @@
       ctx.fillText('💎 ' + node.amount, node.x, node.y + 38);
     }
 
-    for (const b of state.buildings) {
+    if (state.placing) {
+      ctx.save();
+      ctx.setLineDash([10, 8]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+      ctx.fillStyle = 'rgba(56, 232, 255, 0.08)';
+      for (const b of state.buildings) {
+        if (b.faction !== 'player') continue;
+        ctx.beginPath(); ctx.ellipse(b.x, b.y, BUILD_RANGE, BUILD_RANGE * 0.75, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      if (state.placing.kind === 'build_refinery') {
+        ctx.strokeStyle = 'rgba(134, 239, 172, 0.95)';
+        for (const v of state.gasVents) { if (v.hasRefinery) continue; ctx.beginPath(); ctx.arc(v.x, v.y, 52, 0, Math.PI * 2); ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+    for (const b of state.buildings.slice().sort(function (a, c) { return a.y - c.y; })) {
       const sz = b.type === 'command' ? 140 : 112;
+      if (b.buildT > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.35 + 0.65 * b.build;
+        drawBuildingVector(b);
+        ctx.restore();
+        ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(b.x - 40, b.y + 8, 80, 9);
+        ctx.fillStyle = b.faction === 'player' ? '#38e8ff' : '#ff7038'; ctx.fillRect(b.x - 39, b.y + 9, 78 * b.build, 7);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🔧 ' + Math.round(b.build * 100) + '%', b.x, b.y + 30);
+        continue;
+      }
       drawBuildingVector(b);
       drawHpBar(b.x, b.y - sz * 0.44, 68, b.hp, b.maxHp, b.faction);
       ctx.fillStyle = 'rgba(255,255,255,0.88)';
