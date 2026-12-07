@@ -3,7 +3,7 @@
   const ctx = canvas ? canvas.getContext('2d') : null;
   if (!canvas || !ctx) return;
 
-  const S = 2; // map scale (map is twice as big as the original design)
+  const S = 1.5; // map scale (map is 50% bigger than the original design)
   const WORLD_W = 2400 * S;
   const WORLD_H = 1400 * S;
 
@@ -302,6 +302,13 @@
     }
 
     if (act.kind === 'build_refinery' || act.kind === 'build') {
+      const mine = state.buildings.filter(function (b) { return b.faction === 'player'; });
+      const busy = mine.find(function (b) { return b.buildT > 0; });
+      if (busy) { showBanner('انتظر حتى يكتمل بناء ' + busy.label + ' (' + Math.round(busy.build * 100) + '%)'); return; }
+      const done = function (t) { return mine.some(function (b) { return b.type === t && !b.buildT; }); };
+      const NEED = { factory: ['refinery', 'مصفاة الغاز'], hangar: ['factory', 'مصنع المركبات'], turret: ['refinery', 'مصفاة الغاز'] };
+      const need = act.type && NEED[act.type];
+      if (need && !done(need[0])) { showBanner('ابنِ ' + need[1] + ' أولاً'); return; }
       state.placing = act;
       showBanner(act.kind === 'build_refinery' ? 'المس فتحة غاز قريبة من قاعدتك' : 'المس مكاناً على المنصة قريباً من مبانيك');
       return;
