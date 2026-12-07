@@ -1,7 +1,7 @@
 {
   "name": "commandstrike",
   "version": "1.0.0",
-  "description": "CommandStrike : StarCraft by Nile Safe Studio",
+  "description": "Galaxy War : star craft by Nile Safe Studio",
   "private": true,
   "scripts": {
     "cap:sync": "npx cap sync android"

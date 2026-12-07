@@ -81,5 +81,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: sc-${{ github.run_number }}
-          name: CommandStrike StarCraft build ${{ github.run_number }}
+          name: Galaxy War build ${{ github.run_number }}
           files: android/app/build/outputs/apk/debug/app-debug.apk
