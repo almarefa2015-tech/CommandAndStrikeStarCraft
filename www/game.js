@@ -125,6 +125,18 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
   }
   function consoleH() { return window.innerHeight > window.innerWidth ? Math.round(Math.max(230, Math.min(320, window.innerHeight * 0.31))) : Math.round(Math.max(130, Math.min(190, window.innerHeight * 0.3))); }
   function viewH() { return window.innerHeight - consoleH(); }
+  // camera zoom: <1 shows more of the map. Default depends on orientation; pinch / wheel to change.
+  let ZOOM = null;
+  function Z() { if (ZOOM === null) ZOOM = window.innerHeight > window.innerWidth ? 0.55 : 0.6; return ZOOM; }
+  function VW() { return window.innerWidth / Z(); }
+  function VH() { return viewH() / Z(); }
+  function clampCam() { state.camX = Math.max(0, Math.min(Math.max(0, WORLD_W - VW()), state.camX)); state.camY = Math.max(0, Math.min(Math.max(0, WORLD_H - VH()), state.camY)); }
+  function setZoom(nz, sx, sy) {
+    const minZ = Math.max(0.35, window.innerWidth / WORLD_W, viewH() / WORLD_H), maxZ = 1.3;
+    nz = Math.max(minZ, Math.min(maxZ, nz)); const oz = Z();
+    const wx = state.camX + sx / oz, wy = state.camY + sy / oz;
+    ZOOM = nz; state.camX = wx - sx / nz; state.camY = wy - sy / nz; clampCam();
+  }
   // ===== two races: humans (machines) and organics (creatures) =====
   const RACE = { player: 'human', enemy: 'organic' };
   const ORG_SPRITE = { command: 'command', factory: 'factory', hangar: 'hangar', refinery: 'refinery', turret: 'turret', harvester: 'harvester', tank: 'raptor', armored: 'armored', artillery: 'siege', fighter: 'flyer', lab_ground: 'lab_ground', lab_air: 'lab_air' };
@@ -297,8 +309,7 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
   function centerOnPlayerBase() {
     const cmd = state.buildings.find(function (b) { return b.faction === 'player' && b.type === 'command'; });
     if (cmd) {
-      state.camX = Math.max(0, Math.min(WORLD_W - window.innerWidth, cmd.x - window.innerWidth * 0.4));
-      state.camY = Math.max(0, Math.min(WORLD_H - viewH(), cmd.y - window.innerHeight * 0.45));
+      state.camX = cmd.x - VW() * 0.4; state.camY = cmd.y - VH() * 0.5; clampCam();
     }
   }
 
@@ -569,12 +580,12 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
     for (const n of state.crystalNodes) { if (n.amount > 0) { mctx.fillStyle = '#67e8f9'; mctx.fillRect(ox + n.x * k - 2, oy + n.y * k - 2, 4, 4); } }
     for (const b of state.buildings) { mctx.fillStyle = b.faction === 'player' ? '#29e6ff' : '#ff5a2a'; mctx.fillRect(ox + b.x * k - 4, oy + b.y * k - 4, 8, 8); }
     for (const u of state.units) { mctx.fillStyle = u.faction === 'player' ? '#7cf3ff' : '#ffab7a'; mctx.fillRect(ox + u.x * k - 1.5, oy + u.y * k - 1.5, 3, 3); }
-    mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.strokeRect(ox + state.camX * k, oy + state.camY * k, window.innerWidth * k, viewH() * k);
+    mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.strokeRect(ox + state.camX * k, oy + state.camY * k, VW() * k, VH() * k);
     miniCv._k = k; miniCv._ox = ox; miniCv._oy = oy;
   }
   if (miniCv) {
     const go = function (e) { const r = miniCv.getBoundingClientRect(); const sx = (e.clientX - r.left) * miniCv.width / r.width, sy = (e.clientY - r.top) * miniCv.height / r.height; const wx = (sx - miniCv._ox) / miniCv._k, wy = (sy - miniCv._oy) / miniCv._k;
-      state.camX = Math.max(0, Math.min(WORLD_W - window.innerWidth, wx - window.innerWidth / 2)); state.camY = Math.max(0, Math.min(WORLD_H - viewH(), wy - viewH() / 2)); };
+      state.camX = wx - VW() / 2; state.camY = wy - VH() / 2; clampCam(); };
     miniCv.addEventListener('pointerdown', function (e) { e.stopPropagation(); miniCv._drag = true; go(e); });
     miniCv.addEventListener('pointermove', function (e) { if (miniCv._drag) go(e); });
     window.addEventListener('pointerup', function () { miniCv._drag = false; });
@@ -610,7 +621,13 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
     };
   }
 
+  const ptrs = new Map(); let pinch = null;
+  function pinchInfo() { const a = Array.from(ptrs.values()); return { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; }
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); setZoom(Z() * (e.deltaY < 0 ? 1.1 : 0.9), e.clientX, e.clientY); }, { passive: false });
+  canvas.addEventListener('pointercancel', function (e) { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; state.dragging = false; state.box = null; });
   canvas.addEventListener('pointerdown', function (e) {
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) { pinch = pinchInfo(); pinch.z = Z(); state.box = null; state.movedDuringTouch = true; return; }
     if (state.gameOver) { initMatch(); return; }
     state.dragging = true;
     if (state.boxMode) state.box = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
@@ -620,24 +637,27 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
   });
 
   canvas.addEventListener('pointermove', function (e) {
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && ptrs.size >= 2) { const p = pinchInfo(); setZoom(pinch.z * p.d / Math.max(1, pinch.d), p.x, p.y); return; }
     if (!state.dragging) return;
     const dx = e.clientX - state.dragStartX;
     const dy = e.clientY - state.dragStartY;
     if (Math.hypot(dx, dy) > 8) state.movedDuringTouch = true;
     if (state.box) { state.box.x1 = e.clientX; state.box.y1 = e.clientY; return; }
-    state.camX = Math.max(0, Math.min(WORLD_W - window.innerWidth, state.camX - dx));
-    state.camY = Math.max(0, Math.min(WORLD_H - viewH(), state.camY - dy));
+    state.camX -= dx / Z(); state.camY -= dy / Z(); clampCam();
     state.dragStartX = e.clientX;
     state.dragStartY = e.clientY;
   });
 
   canvas.addEventListener('pointerup', function (e) {
+    ptrs.delete(e.pointerId);
+    if (pinch) { if (ptrs.size < 2) { pinch = null; state.dragging = false; } return; }
     if (!state.dragging) return;
     state.dragging = false;
     if (state.box) {
       const bx = state.box; state.box = null;
       if (state.movedDuringTouch) {
-        const x0 = Math.min(bx.x0, bx.x1) + state.camX, x1 = Math.max(bx.x0, bx.x1) + state.camX, y0 = Math.min(bx.y0, bx.y1) + state.camY, y1 = Math.max(bx.y0, bx.y1) + state.camY;
+        const x0 = Math.min(bx.x0, bx.x1) / Z() + state.camX, x1 = Math.max(bx.x0, bx.x1) / Z() + state.camX, y0 = Math.min(bx.y0, bx.y1) / Z() + state.camY, y1 = Math.max(bx.y0, bx.y1) / Z() + state.camY;
         state.selectedIds = state.units.filter(function (u) { return u.faction === 'player' && u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1; }).map(function (u) { return u.id; });
         state.selBld = null; renderConsole(true);
         if (state.selectedIds.length) showBanner(T('تم تحديد ') + state.selectedIds.length + T(' وحدة'));
@@ -646,8 +666,8 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
     }
     if (state.movedDuringTouch) return;
 
-    const wx = e.clientX + state.camX;
-    const wy = e.clientY + state.camY;
+    const wx = e.clientX / Z() + state.camX;
+    const wy = e.clientY / Z() + state.camY;
     if (state.placing) {
       const act = state.placing;
       if (state.crystals < act.costC || state.gas < act.costG) { state.placing = null; showBanner(T('الجواهر أو الغاز غير كافيين')); return; }
@@ -1378,6 +1398,7 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
     const h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
     ctx.save();
+    ctx.scale(Z(), Z());
     ctx.translate(-state.camX, -state.camY);
 
     const mapImg = sprites.map;
@@ -1391,7 +1412,7 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
     for (const vent of state.gasVents) {
       drawGasVent(vent.x, vent.y);
       ctx.fillStyle = '#86efac';
-      ctx.font = 'bold 11px sans-serif';
+      ctx.font = 'bold ' + Math.round(11 / Math.min(1, Z())) + 'px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('🟢 ' + vent.gasLeft, vent.x, vent.y + 42);
     }
@@ -1400,7 +1421,7 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
       if (node.amount <= 0) continue;
       drawCrystalNode(node.x, node.y);
       ctx.fillStyle = '#67e8f9';
-      ctx.font = 'bold 11px sans-serif';
+      ctx.font = 'bold ' + Math.round(11 / Math.min(1, Z())) + 'px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('💎 ' + node.amount, node.x, node.y + 38);
     }
@@ -1430,7 +1451,7 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
         ctx.restore();
         ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(b.x - 40, b.y + 8, 80, 9);
         ctx.fillStyle = b.faction === 'player' ? '#38e8ff' : '#ff7038'; ctx.fillRect(b.x - 39, b.y + 9, 78 * b.build, 7);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.round(10 / Math.min(1, Z())) + 'px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('🔧 ' + Math.round(b.build * 100) + '%', b.x, b.y + 30);
         continue;
       }
@@ -1438,7 +1459,7 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
       drawBuildingVector(b);
       drawHpBar(b.x, b.y - sz * 0.44, 68, b.hp, b.maxHp, b.faction);
       ctx.fillStyle = 'rgba(255,255,255,0.88)';
-      ctx.font = 'bold 10px sans-serif';
+      ctx.font = 'bold ' + Math.round(10 / Math.min(1, Z())) + 'px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(b.label, b.x, b.y + sz * 0.48);
     }
