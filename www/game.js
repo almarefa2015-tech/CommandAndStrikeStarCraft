@@ -150,6 +150,7 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
   const PLA_LABEL = { command: T('مركز البلازما'), factory: T('مصنع البلازما'), hangar: T('مهبط النجوم'), refinery: T('مكثّف البلازما'), turret: T('برج الطاقة'),
     lab_ground: T('معبد التطور البري'), lab_air: T('برج البلورة الجوي'), harvester: T('جامع البلورات'), marine: T('جنود البلازما'), tank: T('دبابة حوّامة'), artillery: T('مدفع العنكبوت'), fighter: T('مقاتلة البلازما') };
   function labelFor(faction, type, def) { return RACE[faction] === 'organic' ? (ORG_LABEL[type] || def) : RACE[faction] === 'plasma' ? (PLA_LABEL[type] || def) : def; }
+  const HARV_CAP = 50, HARV_RATE = 14; // crystals per trip, crystals per second while mining
   const DIFFS = { easy: { first: 240, spawn: 22, maxE: 4, wave: 46, hp: 0.85, upg: 1.5 }, normal: { first: 180, spawn: 16, maxE: 6, wave: 35, hp: 1, upg: 1 }, hard: { first: 135, spawn: 11, maxE: 9, wave: 26, hp: 1.2, upg: 0.7 } };
   let DIFF = 'normal'; try { DIFF = localStorage.getItem('gw_diff') || 'normal'; } catch (e) {}
   if (!DIFFS[DIFF]) DIFF = 'normal';
@@ -717,6 +718,7 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
         const r = selected.length > 1 ? 34 : 0;
         u.tx = Math.max(60, Math.min(WORLD_W - 60, wx + Math.cos(a) * r));
         u.ty = Math.max(60, Math.min(WORLD_H - 60, wy + Math.sin(a) * r));
+        if (u.type === 'harvester') { u.manual = true; u.mining = null; }
       });
     }
   });
@@ -767,19 +769,6 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
     if (state.resourceTimer >= 2.0) {
       state.resourceTimer = 0;
 
-      const harvesters = state.units.filter(function (u) { return u.faction === 'player' && u.type === 'harvester'; }).length;
-      if (harvesters > 0) {
-        let minedCrystal = 0;
-        for (const node of state.crystalNodes) {
-          if (node.amount > 0) {
-            const take = Math.min(node.amount, harvesters * 10);
-            node.amount -= take;
-            minedCrystal += take;
-            if (minedCrystal >= harvesters * 20) break;
-          }
-        }
-        state.crystals += minedCrystal;
-      }
 
       for (const vent of state.gasVents) {
         if (vent.hasRefinery && vent.owner === 'player' && vent.gasLeft > 0) {
@@ -842,6 +831,38 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
             eu.ty = pTarget.y + (Math.random() - 0.5) * 110;
           }
         }
+      }
+    }
+
+    // ---- real harvesting: go to the nearest crystals, mine, carry back to the command center ----
+    for (const u of state.units) {
+      if (u.type !== 'harvester') continue;
+      if (u.manual) { if (Math.hypot(u.tx - u.x, u.ty - u.y) < 10) u.manual = false; else continue; }
+      const home = state.buildings.filter(function (b) { return b.faction === u.faction && b.type === 'command' && !b.buildT; })
+        .sort(function (a, b) { return Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y); })[0];
+      if (!home) continue;
+      u.carry = u.carry || 0;
+      if (u.carry >= HARV_CAP || (u.carry > 0 && !state.crystalNodes.some(function (n) { return n.amount > 0; }))) {
+        u.tx = home.x; u.ty = home.y + 40; u.mining = null;
+        if (Math.hypot(u.x - home.x, u.y - (home.y + 40)) < 55) {
+          if (u.faction === 'player') state.crystals += u.carry;
+          u.carry = 0;
+        }
+        continue;
+      }
+      let node = state.crystalNodes.find(function (n) { return n.id === u.mining && n.amount > 0; });
+      if (!node) {
+        node = state.crystalNodes.filter(function (n) { return n.amount > 0; })
+          .sort(function (a, b) { return Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y); })[0];
+        u.mining = node ? node.id : null;
+      }
+      if (!node) continue;
+      const ang = ((u.id * 47) % 360) * Math.PI / 180;
+      u.tx = node.x + Math.cos(ang) * 36; u.ty = node.y + Math.sin(ang) * 22;
+      if (Math.hypot(u.x - node.x, u.y - node.y) < 52) {
+        const take = Math.min(node.amount, HARV_RATE * dt, HARV_CAP - u.carry);
+        node.amount = Math.max(0, node.amount - take); u.carry += take;
+        if (node.amount < 1) node.amount = 0;
       }
     }
 
@@ -1428,7 +1449,7 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
       ctx.fillStyle = '#67e8f9';
       ctx.font = 'bold ' + Math.round(11 / Math.min(1, Z())) + 'px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('💎 ' + node.amount, node.x, node.y + 38);
+      ctx.fillText('💎 ' + Math.ceil(node.amount), node.x, node.y + 38);
     }
 
     if (state.placing) {
@@ -1562,6 +1583,7 @@ function T(s) { return LANG === 'ar' ? s : (I18N_EN[s] !== undefined ? I18N_EN[s
   function openExt(url) { try { window.open(url, '_system'); } catch (e) { location.href = url; } }
   function openSupport() { location.href = 'mailto:' + SUPPORT_MAIL + '?subject=' + encodeURIComponent('Galaxy War - Support'); }
   window.__scRate = function () { showRate(); };
+  window.__scDbg = function () { return { c: Math.floor(state.crystals), n: state.crystalNodes.map(function (n) { return Math.round(n.amount); }), h: state.units.filter(function (u) { return u.type === "harvester"; }).map(function (u) { return u.faction[0] + Math.round(u.carry || 0); }) }; };
   function showRate() {
     let rated = false; try { rated = localStorage.getItem('gw_rated') === '1'; } catch (e) {}
     if (rated || document.getElementById('rateOv')) return;
